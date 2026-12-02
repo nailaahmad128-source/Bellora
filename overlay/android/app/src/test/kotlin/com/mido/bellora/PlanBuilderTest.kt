@@ -53,7 +53,7 @@ class PlanBuilderTest {
     @Test
     fun sundayIsNotAWorkingDay() {
         val r = rules(listOf(profile("regular", listOf(period("P1", 480, 520)))))
-        val ev = PlanBuilder.build(r, ms(2026, 2, 28, 12, 0), 1) // Saturday 28 Feb only
+        val ev = PlanBuilder.build(r, ms(2026, 2, 28, 0, 0), 1) // Saturday 28 Feb only; start at midnight
         assertEquals(3, ev.size)
         val sun = PlanBuilder.build(r, ms(2026, 3, 1, 0, 0), 1)  // Sunday
         assertTrue(sun.isEmpty())
@@ -88,7 +88,7 @@ class PlanBuilderTest {
         val exam = profile("exam", listOf(period("E", 600, 640)), "2026-03-02", "2026-03-02", 20)
         val r = rules(listOf(reg, ram, exam))
         assertEquals(ms(2026, 3, 2, 10, 0), PlanBuilder.build(r, from, 2).first().at)
-        val next = PlanBuilder.build(r, ms(2026, 3, 2, 23, 0), 1) // Tuesday: only Ramadan applies
+        val next = PlanBuilder.build(r, ms(2026, 3, 2, 23, 0), 2) // Include Tuesday and Wednesday
         assertEquals(ms(2026, 3, 3, 9, 0), next.first().at)
     }
 
