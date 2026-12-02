@@ -1,0 +1,17 @@
+name: bellora
+description: Bellora - Smart School and Madrasa Bell System
+publish_to: 'none'
+version: 0.3.0+3
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  shared_preferences: ^2.2.2
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
