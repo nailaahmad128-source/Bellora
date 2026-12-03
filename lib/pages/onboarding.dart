@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../l10n.dart';
 import '../models.dart';
 import '../state.dart';
+import 'period_editor.dart';
 
 class OnboardingPage extends StatefulWidget {
   final AppState st;
@@ -14,12 +15,7 @@ class _OnboardingState extends State<OnboardingPage> {
   final _name = TextEditingController();
   String _type = 'school';
   final Set<int> _days = {1, 2, 3, 4, 5, 6};
-  int _start = 8 * 60;
-  int _count = 6;
-  int _len = 40;
-  int _breakAfter = 0;
-  int _breakLen = 20;
-  bool _manual = true;
+  final List<Period> _items = [];
 
   @override
   void dispose() {
@@ -27,34 +23,70 @@ class _OnboardingState extends State<OnboardingPage> {
     super.dispose();
   }
 
-  Widget _stepper(String label, int value, int min, int max, int step, void Function(int) on) {
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(label),
-      trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-        IconButton(icon: const Icon(Icons.remove_circle_outline), onPressed: value - step >= min ? () => setState(() => on(value - step)) : null),
-        SizedBox(width: 34, child: Text('$value', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.bold))),
-        IconButton(icon: const Icon(Icons.add_circle_outline), onPressed: value + step <= max ? () => setState(() => on(value + step)) : null),
-      ]),
+  String? _timeConflict(List<Period> items) {
+    final sorted = items.toList()..sort((a, b) => a.startMin.compareTo(b.startMin));
+    for (var i = 1; i < sorted.length; i++) {
+      if (sorted[i].startMin < sorted[i - 1].endMin) {
+        return '${sorted[i - 1].name} اور ${sorted[i].name} کے اوقات آپس میں مل رہے ہیں۔';
+      }
+    }
+    return null;
+  }
+
+  Future<void> _add(String kind) async {
+    final sorted = _items.toList()..sort((a, b) => a.startMin.compareTo(b.startMin));
+    final start = sorted.isEmpty ? 8 * 60 : sorted.last.endMin;
+    final fresh = Period(
+      id: 'new${DateTime.now().microsecondsSinceEpoch}',
+      name: kind == 'break' ? 'وقفہ' : 'پیریڈ ${_items.where((p) => p.kind == 'period').length + 1}',
+      startMin: start,
+      endMin: start + (kind == 'break' ? 15 : 40),
+      kind: kind,
+      color: kind == 'break' ? kBreakColor : kPalette[_items.length % kPalette.length],
+      warn: kind != 'break',
     );
+    final result = await editPeriod(context, S(widget.st.data.ur), fresh);
+    if (result == null || !mounted) return;
+    final candidate = [..._items, result]..sort((a, b) => a.startMin.compareTo(b.startMin));
+    final conflict = _timeConflict(candidate);
+    if (conflict != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(conflict)));
+      return;
+    }
+    setState(() => _items
+      ..clear()
+      ..addAll(candidate));
+  }
+
+  Future<void> _edit(Period item) async {
+    final result = await editPeriod(context, S(widget.st.data.ur), item);
+    if (result == null || !mounted) return;
+    final candidate = [..._items.where((p) => p.id != item.id), result]
+      ..sort((a, b) => a.startMin.compareTo(b.startMin));
+    final conflict = _timeConflict(candidate);
+    if (conflict != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(conflict)));
+      return;
+    }
+    setState(() {
+      _items
+        ..clear()
+        ..addAll(candidate);
+    });
   }
 
   Future<void> _finish() async {
     final d = widget.st.data;
     final s = S(d.ur);
+    if (_days.isEmpty) return;
+    final conflict = _timeConflict(_items);
+    if (conflict != null) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(conflict)));
+      return;
+    }
     d.inst = _name.text.trim().isEmpty ? s.t('app') : _name.text.trim();
     d.type = _type;
-    final base = _manual
-        ? <Period>[]
-        : generatePeriods(
-            start: _start,
-            count: _count,
-            len: _len,
-            breakAfter: _breakAfter,
-            breakLen: _breakLen,
-            periodWord: s.t('period'),
-            breakWord: s.t('break'),
-          );
+    final base = _items.toList()..sort((a, b) => a.startMin.compareTo(b.startMin));
     final days = <int, List<Period>>{};
     for (var wd = 1; wd <= 7; wd++) {
       days[wd] = clonePeriods(base);
@@ -69,6 +101,7 @@ class _OnboardingState extends State<OnboardingPage> {
     final d = widget.st.data;
     final s = S(d.ur);
     final types = ['school', 'madrasa', 'college', 'academy', 'quran'];
+    final sorted = _items.toList()..sort((a, b) => a.startMin.compareTo(b.startMin));
     return Scaffold(
       appBar: AppBar(
         title: Text(s.t('setup')),
@@ -77,6 +110,7 @@ class _OnboardingState extends State<OnboardingPage> {
             onPressed: () {
               d.ur = !d.ur;
               widget.st.save(resync: false);
+              setState(() {});
             },
             child: Text(s.t('language')),
           ),
@@ -107,42 +141,61 @@ class _OnboardingState extends State<OnboardingPage> {
               }),
             ),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 22),
+        Text(s.t('buildYourTimetable'), style: Theme.of(context).textTheme.titleLarge),
+        const SizedBox(height: 6),
+        Text(s.t('buildTimetableHint'), style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 12),
-        Text(s.t('timetableSetupMode'), style: const TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        SegmentedButton<bool>(
-          segments: [
-            ButtonSegment(value: true, label: Text(s.t('manualSetup'))),
-            ButtonSegment(value: false, label: Text(s.t('quickSetup'))),
-          ],
-          selected: {_manual},
-          onSelectionChanged: (v) => setState(() => _manual = v.first),
-        ),
-        if (!_manual) ...[
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(s.t('startTime')),
-          trailing: OutlinedButton(
-            onPressed: () async {
-              final t = await showTimePicker(context: context, initialTime: TimeOfDay(hour: _start ~/ 60, minute: _start % 60));
-              if (t != null) setState(() => _start = t.hour * 60 + t.minute);
-            },
-            child: Text(fmt(_start)),
+        if (sorted.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(22),
+              child: Center(child: Text(s.t('noScheduleItems'))),
+            ),
+          ),
+        for (var i = 0; i < sorted.length; i++)
+          Card(
+            child: ListTile(
+              leading: CircleAvatar(
+                backgroundColor: Color(sorted[i].color),
+                child: Icon(sorted[i].kind == 'break' ? Icons.coffee : Icons.school, color: Colors.white),
+              ),
+              title: Text(sorted[i].name),
+              subtitle: Text('${fmt(sorted[i].startMin)} – ${fmt(sorted[i].endMin)}'),
+              onTap: () => _edit(sorted[i]),
+              trailing: IconButton(
+                tooltip: s.t('delete'),
+                icon: const Icon(Icons.delete_outline),
+                onPressed: () => setState(() => _items.removeWhere((p) => p.id == sorted[i].id)),
+              ),
+            ),
+          ),
+        const SizedBox(height: 10),
+        Row(children: [
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: () => _add('period'),
+              icon: const Icon(Icons.add),
+              label: Text(s.t('addPeriod')),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: FilledButton.tonalIcon(
+              onPressed: () => _add('break'),
+              icon: const Icon(Icons.coffee),
+              label: Text(s.t('addBreak')),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 18),
+        FilledButton(
+          onPressed: _days.isEmpty ? null : _finish,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(s.t('finish')),
           ),
         ),
-        _stepper(s.t('periodsCount'), _count, 1, 14, 1, (v) => _count = v),
-        _stepper(s.t('periodLen'), _len, 10, 120, 5, (v) => _len = v),
-        _stepper(s.t('breakAfter'), _breakAfter, 0, 13, 1, (v) => _breakAfter = v),
-        _stepper(s.t('breakLen'), _breakLen, 0, 60, 5, (v) => _breakLen = v),
-        ],
-        if (_manual)
-          Padding(
-            padding: const EdgeInsets.only(top: 12),
-            child: Text(s.t('manualSetupHint')),
-          ),
-        const SizedBox(height: 16),
-        FilledButton(onPressed: _days.isEmpty ? null : _finish, child: Padding(padding: const EdgeInsets.all(12), child: Text(s.t('finish')))),
       ]),
     );
   }
