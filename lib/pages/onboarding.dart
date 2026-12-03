@@ -3,6 +3,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../state.dart';
 import 'period_editor.dart';
+import 'home.dart';
 
 class OnboardingPage extends StatefulWidget {
   final AppState st;
@@ -56,6 +57,17 @@ class _OnboardingState extends State<OnboardingPage> {
     setState(() => _items
       ..clear()
       ..addAll(candidate));
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('اندراج محفوظ ہوگیا'),
+          action: SnackBarAction(
+            label: kind == 'break' ? 'اگلا پیریڈ' : 'اگلا شامل کریں',
+            onPressed: () => _add(kind == 'break' ? 'period' : 'period'),
+          ),
+        ),
+      );
+    }
   }
 
   Future<void> _edit(Period item) async {
@@ -94,6 +106,11 @@ class _OnboardingState extends State<OnboardingPage> {
     d.profiles = [Profile(id: 'main', name: s.t('regular'), workDays: _days.toList()..sort(), days: days)];
     d.onboarded = true;
     await widget.st.save();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => HomePage(widget.st)),
+      (route) => false,
+    );
   }
 
   @override

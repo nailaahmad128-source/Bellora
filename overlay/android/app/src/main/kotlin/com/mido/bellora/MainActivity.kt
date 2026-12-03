@@ -32,6 +32,7 @@ class MainActivity : FlutterActivity() {
                     "syncRules" -> {
                         BellStore.saveRules(this, call.arguments as String)
                         BellScheduler.schedule(this, "app-sync")
+                        BelloraWidgetProvider.updateAll(this)
                         res.success(null)
                     }
                     "cancelAll" -> { BellScheduler.cancelAll(this); res.success(null) }
