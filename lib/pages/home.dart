@@ -10,6 +10,7 @@ import '../state.dart';
 import 'health.dart';
 import 'settings.dart';
 import 'profiles.dart';
+import 'onboarding.dart';
 
 const _kBlueGrey = Color(0xFF455A64);
 const _kTeal = Color(0xFF00796B);
@@ -305,18 +306,18 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 6),
         OutlinedButton.icon(
-          icon: const Icon(Icons.delete_sweep_outlined),
+          icon: const Icon(Icons.restart_alt_rounded),
           style: OutlinedButton.styleFrom(foregroundColor: cs.error),
           label: Padding(
             padding: const EdgeInsets.all(10),
-            child: Text(s.t('deleteWholeTimetable')),
+            child: Text(s.t('resetEntireApp')),
           ),
           onPressed: () async {
             final yes = await showDialog<bool>(
               context: context,
               builder: (ctx) => AlertDialog(
-                title: Text(s.t('deleteWholeTimetable')),
-                content: Text(s.t('deleteWholeTimetableConfirm')),
+                title: Text(s.t('resetEntireApp')),
+                content: Text(s.t('resetEntireAppConfirm')),
                 actions: [
                   TextButton(
                     onPressed: () => Navigator.pop(ctx, false),
@@ -328,16 +329,17 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
                       foregroundColor: cs.onError,
                     ),
                     onPressed: () => Navigator.pop(ctx, true),
-                    child: Text(s.t('delete')),
+                    child: Text(s.t('reset')),
                   ),
                 ],
               ),
             );
             if (yes == true) {
-              await st.resetTimetable();
+              await st.resetEverything();
               if (!mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(s.t('timetableCleared'))),
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(builder: (_) => OnboardingPage(st)),
+                (route) => false,
               );
             }
           },

@@ -37,6 +37,8 @@ class S {
     'deleteWholeTimetable': ['پورا ٹائم ٹیبل حذف کریں', 'Delete entire timetable'],
     'deleteWholeTimetableConfirm': ['کیا آپ واقعی تمام پروفائلز، تمام دنوں کے پیریڈز، تعطیلات اور عارضی شیڈول حذف کرنا چاہتے ہیں؟ ادارے کی معلومات، آوازیں اور ایپ کی دوسری سیٹنگز محفوظ رہیں گی۔', 'Delete all profiles, all daily periods, holidays and temporary schedules? Institution details, sounds and other app settings will be kept.'],
     'timetableCleared': ['پورا ٹائم ٹیبل خالی کر دیا گیا ہے۔ اب نیا شیڈول ترتیب دیں۔', 'The timetable has been cleared. You can now create a new schedule.'],
+    'resetEntireApp': ['ایپ کو شروع سے ترتیب دیں', 'Reset app and start again'],
+    'resetEntireAppConfirm': ['اس بٹن سے ادارے کا نام، تمام ٹائم ٹیبل، پیریڈز، وقفے، تعطیلات، آوازیں اور ایپ کی تمام سیٹنگز ختم ہو جائیں گی۔ ایپ دوبارہ پہلی سیٹ اپ اسکرین کھولے گی۔ کیا آپ جاری رکھنا چاہتے ہیں؟', 'This clears the institution name, all timetables, periods, breaks, holidays, sounds and app settings. The app will return to the first setup screen. Continue?'],
     'noBreak': ['وقفہ نہیں', 'No break'],
     'timetable': ['ٹائم ٹیبل', 'Timetable'],
     'addPeriod': ['پیریڈ شامل کریں', 'Add period'],
