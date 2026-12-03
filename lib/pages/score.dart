@@ -31,7 +31,7 @@ class _ScoreState extends State<ScorePage> {
 
   @override
   Widget build(BuildContext context) {
-    final s = S(widget.st.data.ur);
+    final s = S(widget.st.data.languageCode);
     final cs = Theme.of(context).colorScheme;
     final r = _r;
     final total = _i('total');

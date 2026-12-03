@@ -21,7 +21,6 @@ object Diagnostics {
         val notifPerm = Build.VERSION.SDK_INT < 33 ||
             c.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) == android.content.pm.PackageManager.PERMISSION_GRANTED
         val notif = notifPerm && nm.areNotificationsEnabled()
-        val fullScreen = Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()
         val filter = if (Build.VERSION.SDK_INT >= 23) nm.currentInterruptionFilter else 1
         val bgRestricted = if (Build.VERSION.SDK_INT >= 28)
             (c.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager).isBackgroundRestricted else false
@@ -35,7 +34,6 @@ object Diagnostics {
         return mapOf(
             "exact" to BellScheduler.canExact(c),
             "notif" to notif,
-            "fullScreen" to fullScreen,
             "battery" to (Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(c.packageName)),
             "bgRestricted" to bgRestricted,
             "dndBlocksAlarms" to (filter == NotificationManager.INTERRUPTION_FILTER_NONE),
@@ -88,10 +86,6 @@ object Diagnostics {
             }
             "notif" -> {
                 val i = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, c.packageName)
-                if (!tryStart(c, i)) tryStart(c, details)
-            }
-            "fullscreen" -> {
-                val i = if (Build.VERSION.SDK_INT >= 34) Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, uri) else details
                 if (!tryStart(c, i)) tryStart(c, details)
             }
             "battery" -> {

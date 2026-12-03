@@ -1,7 +1,7 @@
 name: bellora
 description: Bellora - Smart School and Madrasa Bell System
 publish_to: 'none'
-version: 0.3.0+3
+version: 1.0.2+12
 environment:
   sdk: '>=3.0.0 <4.0.0'
 dependencies:

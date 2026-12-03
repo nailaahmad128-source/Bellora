@@ -39,8 +39,23 @@ class BelloraWidgetProvider : AppWidgetProvider() {
 
                 val next = nextPeriod(BellStore.rules(context), now)
                 if (next == null) {
-                    views.setTextViewText(R.id.widget_period, "آج کوئی اگلا پیریڈ نہیں")
-                    views.setTextViewText(R.id.widget_remaining, "اگلی گھنٹی دستیاب نہیں")
+                    val lang = BellStore.rules(context)?.optString("languageCode", "en") ?: "en"
+                    views.setTextViewText(R.id.widget_period, when (lang) {
+                        "ur" -> "آج کوئی اگلا پیریڈ نہیں"
+                        "ar" -> "لا توجد حصة تالية اليوم"
+                        "es" -> "No hay más períodos hoy"
+                        "fr" -> "Aucune période restante aujourd’hui"
+                        "de" -> "Heute keine weitere Stunde"
+                        else -> "No upcoming period today"
+                    })
+                    views.setTextViewText(R.id.widget_remaining, when (lang) {
+                        "ur" -> "اگلی گھنٹی دستیاب نہیں"
+                        "ar" -> "لا يوجد جرس قادم"
+                        "es" -> "No hay próxima campana"
+                        "fr" -> "Pas de prochaine sonnerie"
+                        "de" -> "Keine nächste Klingel"
+                        else -> "No next bell available"
+                    })
                 } else {
                     views.setTextViewText(R.id.widget_period, next.first)
                     val seconds = ((next.second - System.currentTimeMillis()).coerceAtLeast(0L) / 1000L)
@@ -49,7 +64,24 @@ class BelloraWidgetProvider : AppWidgetProvider() {
                     val s = seconds % 60
                     val remain = if (h > 0) String.format("%02d:%02d:%02d", h, m, s)
                                  else String.format("%02d:%02d", m, s)
-                    views.setTextViewText(R.id.widget_remaining, "اگلی گھنٹی تک $remain")
+                    val lang = BellStore.rules(context)?.optString("languageCode", "en") ?: "en"
+                    val prefix = when (lang) {
+                        "ur" -> "اگلی گھنٹی تک"
+                        "ar" -> "الوقت حتى الجرس"
+                        "es" -> "Tiempo hasta el timbre"
+                        "fr" -> "Temps avant la sonnerie"
+                        "de" -> "Zeit bis zum Klingeln"
+                        "tr" -> "Zile kalan süre"
+                        "id" -> "Waktu hingga bel"
+                        "hi" -> "अगली घंटी तक"
+                        "bn" -> "পরবর্তী ঘণ্টা পর্যন্ত"
+                        "zh" -> "距离下次铃声"
+                        "ru" -> "До следующего звонка"
+                        "fa" -> "زمان تا زنگ بعدی"
+                        "sw" -> "Muda hadi kengele"
+                        else -> "Time until next bell"
+                    }
+                    views.setTextViewText(R.id.widget_remaining, "$prefix $remain")
                 }
                 val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
                 if (launch != null) {

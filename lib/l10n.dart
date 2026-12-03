@@ -1,9 +1,52 @@
 class S {
-  final bool ur;
-  const S(this.ur);
-  String t(String k) => (_m[k] ?? [k, k])[ur ? 0 : 1];
+  final String languageCode;
+  const S(Object language) : languageCode = language is bool ? (language ? 'ur' : 'en') : language as String;
+
+  static const supported = <String, String>{
+    'en': 'English', 'ar': 'العربية', 'ur': 'اردو', 'es': 'Español',
+    'fr': 'Français', 'pt': 'Português', 'hi': 'हिन्दी', 'id': 'Bahasa Indonesia',
+    'tr': 'Türkçe', 'bn': 'বাংলা', 'zh': '简体中文', 'de': 'Deutsch',
+    'ru': 'Русский', 'fa': 'فارسی', 'sw': 'Kiswahili',
+  };
+
+  static const _core = <String, Map<String, String>>{
+    'en': {},
+    'ar': {'app':'بيلورا','settings':'الإعدادات','language':'اللغة','finish':'إنهاء','cancel':'إلغاء','save':'حفظ','delete':'حذف','addPeriod':'إضافة حصة','addBreak':'إضافة استراحة','currentTime':'الوقت الحالي','remaining':'الوقت المتبقي','next':'التالي','today':'اليوم','institution':'المؤسسة','instName':'اسم المؤسسة','workDays':'أيام العمل','setup':'الإعداد الأولي','timetable':'الجدول الدراسي'},
+    'ur': {},
+    'es': {'app':'Bellora','settings':'Configuración','language':'Idioma','finish':'Finalizar','cancel':'Cancelar','save':'Guardar','delete':'Eliminar','addPeriod':'Añadir período','addBreak':'Añadir descanso','currentTime':'Hora actual','remaining':'Tiempo restante','next':'Siguiente','today':'Hoy','institution':'Institución','instName':'Nombre de la institución','workDays':'Días laborables','setup':'Configuración inicial','timetable':'Horario'},
+    'fr': {'app':'Bellora','settings':'Paramètres','language':'Langue','finish':'Terminer','cancel':'Annuler','save':'Enregistrer','delete':'Supprimer','addPeriod':'Ajouter une période','addBreak':'Ajouter une pause','currentTime':'Heure actuelle','remaining':'Temps restant','next':'Suivant','today':'Aujourd’hui','institution':'Établissement','instName':'Nom de l’établissement','workDays':'Jours ouvrables','setup':'Configuration initiale','timetable':'Emploi du temps'},
+    'pt': {'app':'Bellora','settings':'Configurações','language':'Idioma','finish':'Concluir','cancel':'Cancelar','save':'Salvar','delete':'Excluir','addPeriod':'Adicionar período','addBreak':'Adicionar intervalo','currentTime':'Hora atual','remaining':'Tempo restante','next':'Próximo','today':'Hoje','institution':'Instituição','instName':'Nome da instituição','workDays':'Dias úteis','setup':'Configuração inicial','timetable':'Horário'},
+    'hi': {'app':'बेलोरा','settings':'सेटिंग्स','language':'भाषा','finish':'पूरा करें','cancel':'रद्द करें','save':'सहेजें','delete':'हटाएँ','addPeriod':'पीरियड जोड़ें','addBreak':'अवकाश जोड़ें','currentTime':'वर्तमान समय','remaining':'शेष समय','next':'अगला','today':'आज','institution':'संस्थान','instName':'संस्थान का नाम','workDays':'कार्य दिवस','setup':'प्रारंभिक सेटअप','timetable':'समय-सारणी'},
+    'id': {'app':'Bellora','settings':'Pengaturan','language':'Bahasa','finish':'Selesai','cancel':'Batal','save':'Simpan','delete':'Hapus','addPeriod':'Tambah periode','addBreak':'Tambah istirahat','currentTime':'Waktu sekarang','remaining':'Waktu tersisa','next':'Berikutnya','today':'Hari ini','institution':'Institusi','instName':'Nama institusi','workDays':'Hari kerja','setup':'Pengaturan awal','timetable':'Jadwal'},
+    'tr': {'app':'Bellora','settings':'Ayarlar','language':'Dil','finish':'Bitir','cancel':'İptal','save':'Kaydet','delete':'Sil','addPeriod':'Ders ekle','addBreak':'Mola ekle','currentTime':'Şu anki saat','remaining':'Kalan süre','next':'Sonraki','today':'Bugün','institution':'Kurum','instName':'Kurum adı','workDays':'Çalışma günleri','setup':'İlk kurulum','timetable':'Ders programı'},
+    'bn': {'app':'বেলোরা','settings':'সেটিংস','language':'ভাষা','finish':'সম্পন্ন','cancel':'বাতিল','save':'সংরক্ষণ','delete':'মুছুন','addPeriod':'পিরিয়ড যোগ করুন','addBreak':'বিরতি যোগ করুন','currentTime':'বর্তমান সময়','remaining':'বাকি সময়','next':'পরবর্তী','today':'আজ','institution':'প্রতিষ্ঠান','instName':'প্রতিষ্ঠানের নাম','workDays':'কর্মদিবস','setup':'প্রাথমিক সেটআপ','timetable':'সময়সূচি'},
+    'zh': {'app':'Bellora','settings':'设置','language':'语言','finish':'完成','cancel':'取消','save':'保存','delete':'删除','addPeriod':'添加课时','addBreak':'添加休息','currentTime':'当前时间','remaining':'剩余时间','next':'下一节','today':'今天','institution':'机构','instName':'机构名称','workDays':'工作日','setup':'初始设置','timetable':'时间表'},
+    'de': {'app':'Bellora','settings':'Einstellungen','language':'Sprache','finish':'Fertig','cancel':'Abbrechen','save':'Speichern','delete':'Löschen','addPeriod':'Unterricht hinzufügen','addBreak':'Pause hinzufügen','currentTime':'Aktuelle Zeit','remaining':'Verbleibende Zeit','next':'Nächste','today':'Heute','institution':'Einrichtung','instName':'Name der Einrichtung','workDays':'Arbeitstage','setup':'Ersteinrichtung','timetable':'Stundenplan'},
+    'ru': {'app':'Bellora','settings':'Настройки','language':'Язык','finish':'Готово','cancel':'Отмена','save':'Сохранить','delete':'Удалить','addPeriod':'Добавить урок','addBreak':'Добавить перерыв','currentTime':'Текущее время','remaining':'Осталось','next':'Следующий','today':'Сегодня','institution':'Учреждение','instName':'Название учреждения','workDays':'Рабочие дни','setup':'Первоначальная настройка','timetable':'Расписание'},
+    'fa': {'app':'بلورا','settings':'تنظیمات','language':'زبان','finish':'پایان','cancel':'لغو','save':'ذخیره','delete':'حذف','addPeriod':'افزودن زنگ','addBreak':'افزودن استراحت','currentTime':'زمان فعلی','remaining':'زمان باقی‌مانده','next':'بعدی','today':'امروز','institution':'مؤسسه','instName':'نام مؤسسه','workDays':'روزهای کاری','setup':'راه‌اندازی اولیه','timetable':'برنامه زمانی'},
+    'sw': {'app':'Bellora','settings':'Mipangilio','language':'Lugha','finish':'Maliza','cancel':'Ghairi','save':'Hifadhi','delete':'Futa','addPeriod':'Ongeza kipindi','addBreak':'Ongeza mapumziko','currentTime':'Saa ya sasa','remaining':'Muda uliobaki','next':'Inayofuata','today':'Leo','institution':'Taasisi','instName':'Jina la taasisi','workDays':'Siku za kazi','setup':'Mipangilio ya mwanzo','timetable':'Ratiba'},
+  };
+
+  String t(String k) => _core[languageCode]?[k] ?? (_m[k] ?? [k, k])[languageCode == 'ur' ? 0 : 1];
   String n(String k, int v) => t(k).replaceAll('{n}', '$v');
-  String day(int wd) => (ur ? _du : _de)[wd - 1];
+  String day(int wd) => (_days[languageCode] ?? _de)[wd - 1];
+
+  static const _days = <String, List<String>>{
+    'ur': _du, 'en': _de,
+    'ar': ['الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت','الأحد'],
+    'es': ['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
+    'fr': ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'],
+    'pt': ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'],
+    'hi': ['सोम','मंगल','बुध','गुरु','शुक्र','शनि','रवि'],
+    'id': ['Sen','Sel','Rab','Kam','Jum','Sab','Min'],
+    'tr': ['Pzt','Sal','Çar','Per','Cum','Cmt','Paz'],
+    'bn': ['সোম','মঙ্গল','বুধ','বৃহস্পতি','শুক্র','শনি','রবি'],
+    'zh': ['周一','周二','周三','周四','周五','周六','周日'],
+    'de': ['Mo','Di','Mi','Do','Fr','Sa','So'],
+    'ru': ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'],
+    'fa': ['دوشنبه','سه‌شنبه','چهارشنبه','پنجشنبه','جمعه','شنبه','یکشنبه'],
+    'sw': ['Jtatu','Jnne','Jtano','Alh','Ijumaa','Jmosi','Jpili'],
+  };
 
   static const _du = ['پیر', 'منگل', 'بدھ', 'جمعرات', 'جمعہ', 'ہفتہ', 'اتوار'];
   static const _de = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -130,6 +173,13 @@ class S {
     'stop': ['روکیں', 'Stop'],
     'reset': ['ڈیفالٹ پر لائیں', 'Reset'],
     'volume': ['آواز کی سطح', 'Bell volume'],
+    'vibration': ['گھنٹی کے ساتھ وائبریشن', 'Vibrate with bell'],
+    'vibrationHelp': ['ڈیفالٹ آن ہے؛ چاہیں تو بند کر دیں۔', 'On by default. Turn it off whenever you want.'],
+    'repeatAfterStop': ['خاموش کرنے کے بعد دوبارہ بجانا', 'Repeat after stopping'],
+    'noRepeat': ['دوبارہ نہ بجے', 'Do not repeat'],
+    'repeatAfter': ['دوبارہ بجے', 'Repeat after'],
+    'minShort': ['منٹ', 'min'],
+    'stopBellNow': ['گھنٹی خاموش کریں', 'Stop bell'],
     'maxDuration': ['گھنٹی کا زیادہ سے زیادہ دورانیہ', 'Maximum bell length'],
     'fullFile': ['پوری آواز', 'Full file'],
     'secShort': ['سیکنڈ', 's'],

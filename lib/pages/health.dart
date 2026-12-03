@@ -67,7 +67,7 @@ class _HealthState extends State<HealthPage> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final d = widget.st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     final rows = <Widget>[];
 
     if (_loading) {
@@ -79,7 +79,6 @@ class _HealthState extends State<HealthPage> with WidgetsBindingObserver {
       rows.add(_row(s, hasRules, hasRules ? s.t('okTxt') : s.t('noRules'), sub: s.t('autoBells')));
       rows.add(_row(s, _h['exact'] == true, s.t('exactAlarm'), fix: 'exact'));
       rows.add(_row(s, _h['notif'] == true, s.t('notifications'), fix: 'notif'));
-      rows.add(_row(s, _h['fullScreen'] == true, s.t('fullScreen'), fix: 'fullscreen'));
       rows.add(_row(s, _h['battery'] == true, s.t('batteryOpt'), fix: 'battery'));
       rows.add(_row(s, _h['bgRestricted'] != true, s.t('bgRestricted'), fix: 'details'));
       rows.add(_row(s, _h['dndBlocksAlarms'] != true, s.t('dnd'), fix: 'sound'));

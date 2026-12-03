@@ -13,7 +13,7 @@ class BackupPage extends StatefulWidget {
 }
 
 class _BackupState extends State<BackupPage> {
-  S get _s => S(widget.st.data.ur);
+  S get _s => S(widget.st.data.languageCode);
 
   void _msg(String m) {
     if (!mounted) return;

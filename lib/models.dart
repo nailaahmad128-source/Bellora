@@ -144,17 +144,21 @@ class SoundCfg {
   int volume;
   int maxSec; // 0 = play the whole file
   bool boost;
+  bool vibration;
+  int repeatMin;
   int warnMin;
-  SoundCfg({Map<String, String>? paths, Map<String, String>? names, this.volume = 100, this.maxSec = 0, this.boost = false, this.warnMin = 2})
+  SoundCfg({Map<String, String>? paths, Map<String, String>? names, this.volume = 100, this.maxSec = 0, this.boost = true, this.vibration = true, this.repeatMin = 0, this.warnMin = 2})
       : paths = paths ?? {},
         names = names ?? {};
-  Map<String, dynamic> toJson() => {'paths': paths, 'names': names, 'volume': volume, 'maxSec': maxSec, 'boost': boost, 'warnMin': warnMin};
+  Map<String, dynamic> toJson() => {'paths': paths, 'names': names, 'volume': volume, 'maxSec': maxSec, 'boost': boost, 'vibration': vibration, 'repeatMin': repeatMin, 'warnMin': warnMin};
   factory SoundCfg.fromJson(Map<String, dynamic> j) => SoundCfg(
         paths: Map<String, String>.from((j['paths'] ?? {}) as Map),
         names: Map<String, String>.from((j['names'] ?? {}) as Map),
         volume: (j['volume'] ?? 100) as int,
         maxSec: (j['maxSec'] ?? 0) as int,
-        boost: (j['boost'] ?? false) as bool,
+        boost: (j['boost'] ?? true) as bool,
+        vibration: (j['vibration'] ?? true) as bool,
+        repeatMin: (j['repeatMin'] ?? 0) as int,
         warnMin: (j['warnMin'] ?? 2) as int,
       );
 }
@@ -162,7 +166,9 @@ class SoundCfg {
 class AppData {
   String inst;
   String type;
-  bool ur;
+  String languageCode;
+  bool get ur => languageCode == 'ur';
+  set ur(bool value) => languageCode = value ? 'ur' : 'en';
   int theme; // 0 system, 1 light, 2 dark
   bool enabled;
   bool onboarded;
@@ -171,7 +177,7 @@ class AppData {
   List<DayOverride> overrides;
   SoundCfg sound;
 
-  AppData({this.inst = '', this.type = 'school', this.ur = true, this.theme = 0, this.enabled = true, this.onboarded = false, List<Profile>? profiles, List<DateRange>? holidays, List<DayOverride>? overrides, SoundCfg? sound})
+  AppData({this.inst = '', this.type = 'school', this.languageCode = 'ur', this.theme = 0, this.enabled = true, this.onboarded = false, List<Profile>? profiles, List<DateRange>? holidays, List<DayOverride>? overrides, SoundCfg? sound})
       : profiles = profiles ?? [],
         holidays = holidays ?? [],
         overrides = overrides ?? [],
@@ -189,6 +195,7 @@ class AppData {
         'inst': inst,
         'type': type,
         'ur': ur,
+        'languageCode': languageCode,
         'theme': theme,
         'enabled': enabled,
         'onboarded': onboarded,
@@ -204,7 +211,7 @@ class AppData {
     final d = AppData(
       inst: (j['inst'] ?? '') as String,
       type: (j['type'] ?? 'school') as String,
-      ur: (j['ur'] ?? true) as bool,
+      languageCode: (j['languageCode'] as String?) ?? (((j['ur'] ?? true) as bool) ? 'ur' : 'en'),
       theme: (j['theme'] ?? 0) as int,
       enabled: (j['enabled'] ?? j['en'] ?? true) as bool,
       onboarded: (j['onboarded'] ?? j['ob'] ?? false) as bool,

@@ -3,9 +3,10 @@ import 'models.dart';
 
 /// Builds the rules document the native Kotlin engine stores and renews alarms from.
 Map<String, dynamic> engineRules(AppData d) {
-  final s = S(d.ur);
+  final s = S(d.languageCode);
   return {
     'enabled': d.enabled,
+    'languageCode': d.languageCode,
     'inst': d.inst,
     'warnMin': d.sound.warnMin,
     'str': {
@@ -22,6 +23,8 @@ Map<String, dynamic> engineRules(AppData d) {
     'volume': d.sound.volume,
     'maxSec': d.sound.maxSec,
     'boost': d.sound.boost,
+    'vibration': d.sound.vibration,
+    'repeatMin': d.sound.repeatMin,
   };
 }
 

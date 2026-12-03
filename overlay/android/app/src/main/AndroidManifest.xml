@@ -6,9 +6,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
     <application
         android:label="Bellora"
         android:name="${applicationName}"
@@ -40,6 +40,8 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/bellora_widget_info"/>
         </receiver>
         <receiver android:name=".BellReceiver" android:exported="false" android:directBootAware="true"/>
+        <receiver android:name=".BellStopReceiver" android:exported="false"/>
+        <receiver android:name=".BellRepeatReceiver" android:exported="false"/>
         <receiver android:name=".RenewReceiver" android:exported="false" android:directBootAware="true"/>
         <receiver android:name=".BootReceiver" android:exported="true" android:directBootAware="true">
             <intent-filter>

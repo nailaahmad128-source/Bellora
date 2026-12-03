@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'pages/splash.dart';
 import 'state.dart';
+import 'l10n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -33,8 +34,9 @@ class BelloraApp extends StatelessWidget {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           title: 'Bellora',
-          locale: Locale(d.ur ? 'ur' : 'en'),
-          supportedLocales: const [Locale('ur'), Locale('en')],
+          locale: Locale(d.languageCode),
+          supportedLocales: S.supported.keys.map((code) => Locale(code)).toList(),
+
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
             GlobalWidgetsLocalizations.delegate,

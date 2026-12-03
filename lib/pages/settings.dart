@@ -20,7 +20,7 @@ class _SettingsState extends State<SettingsPage> {
 
   Future<void> _editInst() async {
     final d = widget.st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     final c = TextEditingController(text: d.inst);
     final ok = await showDialog<bool>(
       context: context,
@@ -43,7 +43,7 @@ class _SettingsState extends State<SettingsPage> {
   Widget build(BuildContext context) {
     final st = widget.st;
     final d = st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     Widget tile(IconData i, String t, String sub, VoidCallback f) =>
         Card(child: ListTile(leading: Icon(i), title: Text(t), subtitle: Text(sub), trailing: const Icon(Icons.chevron_right), onTap: f));
     return Scaffold(
@@ -54,11 +54,31 @@ class _SettingsState extends State<SettingsPage> {
         Card(child: ListTile(
           leading: const Icon(Icons.translate),
           title: Text(s.t('language')),
-          subtitle: Text(d.ur ? 'اردو' : 'English'),
-          onTap: () {
-            d.ur = !d.ur;
-            st.save();
-            setState(() {});
+          subtitle: Text(S.supported[d.languageCode] ?? 'English'),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () async {
+            final selected = await showModalBottomSheet<String>(
+              context: context,
+              showDragHandle: true,
+              builder: (ctx) => SafeArea(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final entry in S.supported.entries)
+                      ListTile(
+                        title: Text(entry.value),
+                        trailing: d.languageCode == entry.key ? const Icon(Icons.check_circle, color: Colors.green) : null,
+                        onTap: () => Navigator.pop(ctx, entry.key),
+                      ),
+                  ],
+                ),
+              ),
+            );
+            if (selected != null) {
+              d.languageCode = selected;
+              await st.save(resync: false);
+              if (mounted) setState(() {});
+            }
           },
         )),
         Card(child: ListTile(
@@ -101,7 +121,7 @@ class _SettingsState extends State<SettingsPage> {
             ],
           ),
         ),
-        Padding(padding: const EdgeInsets.all(16), child: Center(child: Text('${s.t('app')} ${s.t('version')} 0.2.0', style: const TextStyle(fontSize: 12)))),
+        Padding(padding: const EdgeInsets.all(16), child: Center(child: Text('${s.t('app')} ${s.t('version')} 1.0.1', style: const TextStyle(fontSize: 12)))),
       ]),
     );
   }

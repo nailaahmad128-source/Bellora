@@ -14,7 +14,7 @@ class HolidaysPage extends StatefulWidget {
 
 class _HolidaysState extends State<HolidaysPage> {
   Future<void> _addHoliday() async {
-    final s = S(widget.st.data.ur);
+    final s = S(widget.st.data.languageCode);
     final now = DateTime.now();
     final r = await showDateRangePicker(context: context, firstDate: DateTime(now.year - 1), lastDate: DateTime(now.year + 5));
     if (r == null || !mounted) return;
@@ -39,7 +39,7 @@ class _HolidaysState extends State<HolidaysPage> {
 
   Future<void> _addOverride() async {
     final d = widget.st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     final now = DateTime.now();
     final date = await showDatePicker(context: context, initialDate: now, firstDate: DateTime(now.year, now.month, now.day), lastDate: DateTime(now.year + 2));
     if (date == null || !mounted) return;
@@ -71,7 +71,7 @@ class _HolidaysState extends State<HolidaysPage> {
 
   Future<void> _editOverride(DayOverride o) async {
     final st = widget.st;
-    final s = S(st.data.ur);
+    final s = S(st.data.languageCode);
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -99,7 +99,7 @@ class _HolidaysState extends State<HolidaysPage> {
   Widget build(BuildContext context) {
     final st = widget.st;
     final d = st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     return DefaultTabController(
       length: 2,
       child: Scaffold(

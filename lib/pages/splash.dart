@@ -33,7 +33,7 @@ class _SplashGateState extends State<SplashGate> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     if (_done) return widget.st.data.onboarded ? HomePage(widget.st) : OnboardingPage(widget.st);
-    final s = S(widget.st.data.ur);
+    final s = S(widget.st.data.languageCode);
     final scale = CurvedAnimation(parent: _c, curve: Curves.elasticOut);
     final fade = CurvedAnimation(parent: _c, curve: const Interval(0.3, 1.0, curve: Curves.easeIn));
     return Scaffold(

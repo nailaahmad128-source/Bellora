@@ -139,7 +139,7 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
   Widget build(BuildContext context) {
     final st = widget.st;
     final d = st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     final cs = Theme.of(context).colorScheme;
     final now = DateTime.now();
     final nowSec = now.hour * 3600 + now.minute * 60 + now.second;

@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.app.AlarmManager
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,8 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
+import android.os.Vibrator
+import android.os.VibrationEffect
 
 object BellNotify {
     const val CH = "bellora_bells"
@@ -39,14 +42,22 @@ object BellNotify {
         nm.createNotificationChannel(fb)
     }
 
-    fun build(c: Context, channel: String, title: String, body: String): Notification {
-        val open = PendingIntent.getActivity(c, 0, Intent(c, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
+    fun build(c: Context, channel: String, title: String, body: String, slot: String): Notification {
+        val stop = Intent(c, BellStopReceiver::class.java).setAction(BellStopReceiver.ACTION_STOP)
+            .putExtra("repeatMin", BellStore.setting(c, "repeatMin", 0))
+            .putExtra("slot", slot).putExtra("title", title).putExtra("body", body)
+        val stopPi = PendingIntent.getBroadcast(c, 5101, stop,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, channel) else Notification.Builder(c)
         b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle(title).setContentText(body)
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .setFullScreenIntent(open, true).setContentIntent(open).setAutoCancel(true)
+            .setContentIntent(stopPi)
+            .addAction(android.R.drawable.ic_media_pause,
+                if (BellStore.rules(c)?.optString("languageCode") == "ur") "خاموش کریں" else "Stop",
+                stopPi)
+            .setAutoCancel(false)
         return b.build()
     }
 }
@@ -58,6 +69,7 @@ class BellService : Service() {
     private var prevAlarmVol = -1
     private var at = 0L
     private var type = ""
+    private var vibrator: Vibrator? = null
 
     companion object {
         private const val NID = 4101
@@ -66,6 +78,9 @@ class BellService : Service() {
             val i = Intent(c, BellService::class.java).putExtra("slot", slot).putExtra("title", title)
                 .putExtra("body", body).putExtra("at", at).putExtra("type", type)
             try {
+                // A fresh scheduled bell takes priority over a pending one-time repeat.
+                // This prevents an old repeat from unexpectedly overlapping the next timetable bell.
+                BellStopReceiver.cancelPendingRepeat(c)
                 if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i)
             } catch (e: Exception) {
                 // Foreground-service start was refused (OEM / Android restriction). Fall back to an
@@ -73,7 +88,7 @@ class BellService : Service() {
                 try {
                     BellNotify.channels(c)
                     val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                    nm.notify(NID + 1, BellNotify.build(c, BellNotify.CH_FALLBACK, title, body))
+                    nm.notify(NID + 1, BellNotify.build(c, BellNotify.CH_FALLBACK, title, body, slot))
                     BellStore.mark(c, at, type, "fallback")
                 } catch (e2: Exception) {
                     BellStore.mark(c, at, type, "fail")
@@ -91,7 +106,7 @@ class BellService : Service() {
         at = i?.getLongExtra("at", 0L) ?: 0L
         type = i?.getStringExtra("type") ?: ""
         BellNotify.channels(this)
-        val n = BellNotify.build(this, BellNotify.CH, title, body)
+        val n = BellNotify.build(this, BellNotify.CH, title, body, slot)
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(NID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             else startForeground(NID, n)
@@ -100,7 +115,7 @@ class BellService : Service() {
             // fallback. This is recorded separately and never counted as confirmed playback.
             try {
                 val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                nm.notify(NID + 1, BellNotify.build(this, BellNotify.CH_FALLBACK, title, body))
+                nm.notify(NID + 1, BellNotify.build(this, BellNotify.CH_FALLBACK, title, body, slot))
                 BellStore.mark(this, at, type, "fallback")
             } catch (_: Exception) {
                 BellStore.mark(this, at, type, "fail")
@@ -110,6 +125,7 @@ class BellService : Service() {
         }
         val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
         wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bellora:bell").apply { acquire(90_000) }
+        if (BellStore.settingBool(this, "vibration", true)) startVibration()
         play(slot)
         return START_NOT_STICKY
     }
@@ -147,7 +163,7 @@ class BellService : Service() {
             }
             val vol = BellStore.setting(this, "volume", 100).coerceIn(0, 100) / 100f
             m.setVolume(vol, vol)
-            if (BellStore.settingBool(this, "boost", false)) boostAlarmVolume()
+            if (BellStore.settingBool(this, "boost", true)) boostAlarmVolume()
             m.setOnCompletionListener { done() }
             m.setOnErrorListener { _, _, _ -> BellStore.mark(this, at, type, "fail"); done(); true }
             m.start()
@@ -160,6 +176,29 @@ class BellService : Service() {
             BellStore.mark(this, at, type, "fail")
             done()
         }
+    }
+
+    private fun startVibration() {
+        try {
+            vibrator = if (Build.VERSION.SDK_INT >= 31) {
+                getSystemService(Vibrator::class.java)
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            }
+            val pattern = longArrayOf(0, 700, 350, 700, 350)
+            if (Build.VERSION.SDK_INT >= 26) {
+                vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator?.vibrate(pattern, 0)
+            }
+        } catch (_: Exception) { }
+    }
+
+    private fun stopVibration() {
+        try { vibrator?.cancel() } catch (_: Exception) { }
+        vibrator = null
     }
 
     private fun boostAlarmVolume() {
@@ -184,6 +223,7 @@ class BellService : Service() {
         try { mp?.stop() } catch (e: Exception) { }
         mp?.release(); mp = null
         restoreAlarmVolume()
+        stopVibration()
         if (Build.VERSION.SDK_INT >= 24) stopForeground(Service.STOP_FOREGROUND_REMOVE) else stopForeground(true)
         // Remove the persistent foreground notification when playback is complete.
         try { (getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(NID) } catch (_: Exception) { }
@@ -194,6 +234,7 @@ class BellService : Service() {
         handler.removeCallbacksAndMessages(null)
         mp?.release(); mp = null
         restoreAlarmVolume()
+        stopVibration()
         wl?.let { if (it.isHeld) it.release() }
         super.onDestroy()
     }

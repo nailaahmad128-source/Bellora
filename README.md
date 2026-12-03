@@ -1,4 +1,4 @@
-# Bellora v0.3
+# Bellora 1.0.2
 Set Your Timetable Once. Let Bellora Handle Every Bell.
 
 Offline-first automatic bell for schools, madrasas, colleges and academies.
@@ -34,7 +34,12 @@ Without the secrets the workflow still builds, but signs with the debug key and 
 * QR sharing is not implemented; backup works by file or copied text.
 * Dart analysis, Dart tests and Kotlin unit tests are required CI gates; any failure stops the build.
 
-## v0.3 fixes
+## Current release notes (1.0.2)
+* A new scheduled bell cancels any pending one-time repeat to prevent overlapping rings.
+* One-time repeat uses an exact alarm when Android grants exact-alarm access, with an inexact fallback otherwise.
+* A delayed repeat is skipped if Bellora has since been disabled.
+
+## v0.3 historical fixes
 * Foreground notification is removed when playback ends.
 * Disabled schedules cancel both bell alarms and the renewal alarm.
 * Simultaneous period transitions retain both start/end events in one ring.
@@ -43,3 +48,9 @@ Without the secrets the workflow still builds, but signs with the debug key and 
 * Dart analysis and Dart/Kotlin tests are mandatory CI gates.
 
 Builds have not been executed in this environment. The first GitHub Actions run remains the authoritative compile/test check, followed by real-device alarm testing.
+
+
+## Product readiness
+* See `GLOBAL_QUALITY_AUDIT.md` for the source audit, known gaps and release gates.
+* See `GLOBAL_ROADMAP.md` for the global product and responsible advertising roadmap.
+* AdMob is **not yet integrated**; app ID, ad unit IDs, consent/privacy work and test ads are still required.

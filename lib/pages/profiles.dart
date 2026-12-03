@@ -26,7 +26,7 @@ class _ProfilesState extends State<ProfilesPage> {
   }
 
   Future<void> _edit(Profile p) async {
-    final s = S(widget.st.data.ur);
+    final s = S(widget.st.data.languageCode);
     final name = TextEditingController(text: p.name);
     final days = {...p.workDays};
     await showDialog<void>(
@@ -75,7 +75,7 @@ class _ProfilesState extends State<ProfilesPage> {
 
   Future<void> _add() async {
     final d = widget.st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     final name = TextEditingController();
     String kind = 'shift';
     final ok = await showDialog<bool>(
@@ -118,7 +118,7 @@ class _ProfilesState extends State<ProfilesPage> {
   Widget build(BuildContext context) {
     final st = widget.st;
     final d = st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('profiles'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [

@@ -19,7 +19,7 @@ class _TimetableState extends State<TimetablePage> {
   Widget build(BuildContext context) {
     final st = widget.st;
     final p = widget.profile;
-    final s = S(st.data.ur);
+    final s = S(st.data.languageCode);
     final ps = p.forDay(day);
     return Scaffold(
       appBar: AppBar(

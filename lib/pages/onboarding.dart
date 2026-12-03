@@ -46,7 +46,7 @@ class _OnboardingState extends State<OnboardingPage> {
       color: kind == 'break' ? kBreakColor : kPalette[_items.length % kPalette.length],
       warn: kind != 'break',
     );
-    final result = await editPeriod(context, S(widget.st.data.ur), fresh);
+    final result = await editPeriod(context, S(widget.st.data.languageCode), fresh);
     if (result == null || !mounted) return;
     final candidate = [..._items, result]..sort((a, b) => a.startMin.compareTo(b.startMin));
     final conflict = _timeConflict(candidate);
@@ -71,7 +71,7 @@ class _OnboardingState extends State<OnboardingPage> {
   }
 
   Future<void> _edit(Period item) async {
-    final result = await editPeriod(context, S(widget.st.data.ur), item);
+    final result = await editPeriod(context, S(widget.st.data.languageCode), item);
     if (result == null || !mounted) return;
     final candidate = [..._items.where((p) => p.id != item.id), result]
       ..sort((a, b) => a.startMin.compareTo(b.startMin));
@@ -89,7 +89,7 @@ class _OnboardingState extends State<OnboardingPage> {
 
   Future<void> _finish() async {
     final d = widget.st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     if (_days.isEmpty) return;
     final conflict = _timeConflict(_items);
     if (conflict != null) {
@@ -116,7 +116,7 @@ class _OnboardingState extends State<OnboardingPage> {
   @override
   Widget build(BuildContext context) {
     final d = widget.st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     final types = ['school', 'madrasa', 'college', 'academy', 'quran'];
     final sorted = _items.toList()..sort((a, b) => a.startMin.compareTo(b.startMin));
     return Scaffold(
@@ -124,10 +124,29 @@ class _OnboardingState extends State<OnboardingPage> {
         title: Text(s.t('setup')),
         actions: [
           TextButton(
-            onPressed: () {
-              d.ur = !d.ur;
-              widget.st.save(resync: false);
-              setState(() {});
+            onPressed: () async {
+              final selected = await showModalBottomSheet<String>(
+                context: context,
+                showDragHandle: true,
+                builder: (ctx) => SafeArea(
+                  child: ListView(
+                    shrinkWrap: true,
+                    children: [
+                      for (final entry in S.supported.entries)
+                        ListTile(
+                          title: Text(entry.value),
+                          trailing: d.languageCode == entry.key ? const Icon(Icons.check_circle, color: Colors.green) : null,
+                          onTap: () => Navigator.pop(ctx, entry.key),
+                        ),
+                    ],
+                  ),
+                ),
+              );
+              if (selected != null) {
+                d.languageCode = selected;
+                await widget.st.save(resync: false);
+                if (mounted) setState(() {});
+              }
             },
             child: Text(s.t('language')),
           ),

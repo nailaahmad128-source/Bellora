@@ -24,7 +24,7 @@ class _SoundsState extends State<SoundsPage> {
 
   Future<void> _import(String slot) async {
     final d = widget.st.data;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     final r = await Bell.pickSound(slot);
     if (r == null) return;
     if (r.containsKey('error')) {
@@ -59,7 +59,7 @@ class _SoundsState extends State<SoundsPage> {
     final st = widget.st;
     final d = st.data;
     final sc = d.sound;
-    final s = S(d.ur);
+    final s = S(d.languageCode);
     return Scaffold(
       appBar: AppBar(title: Text(s.t('sounds'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
@@ -134,6 +134,33 @@ class _SoundsState extends State<SoundsPage> {
                     },
                   ),
               ]),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                secondary: const Icon(Icons.vibration),
+                title: Text(s.t('vibration')),
+                subtitle: Text(s.t('vibrationHelp')),
+                value: sc.vibration,
+                onChanged: (v) async {
+                  sc.vibration = v;
+                  await st.save();
+                  if (mounted) setState(() {});
+                },
+              ),
+              const SizedBox(height: 8),
+              Text(s.t('repeatAfterStop'), style: const TextStyle(fontWeight: FontWeight.bold)),
+              Wrap(spacing: 8, children: [
+                for (final v in [0, 1, 2])
+                  ChoiceChip(
+                    label: Text(v == 0 ? s.t('noRepeat') : '${s.t('repeatAfter')} $v ${s.t('minShort')}'),
+                    selected: sc.repeatMin == v,
+                    onSelected: (_) async {
+                      sc.repeatMin = v;
+                      await st.save();
+                      if (mounted) setState(() {});
+                    },
+                  ),
+              ]),
+              const SizedBox(height: 8),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: Text(s.t('boostVol')),
