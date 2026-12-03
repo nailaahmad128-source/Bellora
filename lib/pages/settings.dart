@@ -49,39 +49,58 @@ class _SettingsState extends State<SettingsPage> {
     return Scaffold(
       appBar: AppBar(title: Text(s.t('settings'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
-        tile(Icons.calendar_month, s.t('profiles'), s.t('timetablesSub'), () => _go(ProfilesPage(st))),
-        tile(Icons.beach_access, s.t('holidays'), s.t('holidaysSub'), () => _go(HolidaysPage(st))),
+        tile(Icons.calendar_month, s.t('manageTimetable'), s.t('timetablesSub'), () => _go(ProfilesPage(st))),
         tile(Icons.music_note, s.t('sounds'), s.t('soundsSub'), () => _go(SoundsPage(st))),
-        tile(Icons.health_and_safety, s.t('healthTitle'), s.t('healthSub'), () => _go(HealthPage(st))),
-        tile(Icons.insights, s.t('score'), s.t('scoreSub'), () => _go(ScorePage(st))),
-        tile(Icons.backup, s.t('backup'), s.t('backupSub'), () => _go(BackupPage(st))),
+        Card(child: ListTile(
+          leading: const Icon(Icons.translate),
+          title: Text(s.t('language')),
+          subtitle: Text(d.ur ? 'اردو' : 'English'),
+          onTap: () {
+            d.ur = !d.ur;
+            st.save();
+            setState(() {});
+          },
+        )),
+        Card(child: ListTile(
+          leading: const Icon(Icons.school),
+          title: Text(s.t('institution')),
+          subtitle: Text(d.inst),
+          onTap: _editInst,
+        )),
         const SizedBox(height: 8),
         Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(s.t('appearance'), style: const TextStyle(fontWeight: FontWeight.bold)),
-              const SizedBox(height: 8),
-              SegmentedButton<int>(
-                segments: [
-                  ButtonSegment(value: 0, label: Text(s.t('themeSystem'))),
-                  ButtonSegment(value: 1, label: Text(s.t('themeLight'))),
-                  ButtonSegment(value: 2, label: Text(s.t('themeDark'))),
-                ],
-                selected: {d.theme},
-                onSelectionChanged: (v) {
-                  d.theme = v.first;
-                  st.save(resync: false);
-                },
+          child: ExpansionTile(
+            leading: const Icon(Icons.tune),
+            title: Text(s.t('moreSettings')),
+            subtitle: Text(s.t('moreSettingsSub')),
+            children: [
+              ListTile(leading: const Icon(Icons.beach_access), title: Text(s.t('holidays')), subtitle: Text(s.t('holidaysSub')), trailing: const Icon(Icons.chevron_right), onTap: () => _go(HolidaysPage(st))),
+              ListTile(leading: const Icon(Icons.health_and_safety), title: Text(s.t('healthTitle')), subtitle: Text(s.t('healthSub')), trailing: const Icon(Icons.chevron_right), onTap: () => _go(HealthPage(st))),
+              ListTile(leading: const Icon(Icons.insights), title: Text(s.t('score')), subtitle: Text(s.t('scoreSub')), trailing: const Icon(Icons.chevron_right), onTap: () => _go(ScorePage(st))),
+              ListTile(leading: const Icon(Icons.backup), title: Text(s.t('backup')), subtitle: Text(s.t('backupSub')), trailing: const Icon(Icons.chevron_right), onTap: () => _go(BackupPage(st))),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(s.t('appearance'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                  const SizedBox(height: 8),
+                  SegmentedButton<int>(
+                    segments: [
+                      ButtonSegment(value: 0, label: Text(s.t('themeSystem'))),
+                      ButtonSegment(value: 1, label: Text(s.t('themeLight'))),
+                      ButtonSegment(value: 2, label: Text(s.t('themeDark'))),
+                    ],
+                    selected: {d.theme},
+                    onSelectionChanged: (v) {
+                      d.theme = v.first;
+                      st.save(resync: false);
+                      setState(() {});
+                    },
+                  ),
+                ]),
               ),
-            ]),
+            ],
           ),
         ),
-        Card(child: ListTile(leading: const Icon(Icons.translate), title: Text(s.t('language')), onTap: () {
-          d.ur = !d.ur;
-          st.save();
-        })),
-        Card(child: ListTile(leading: const Icon(Icons.school), title: Text(s.t('institution')), subtitle: Text(d.inst), onTap: _editInst)),
         Padding(padding: const EdgeInsets.all(16), child: Center(child: Text('${s.t('app')} ${s.t('version')} 0.2.0', style: const TextStyle(fontSize: 12)))),
       ]),
     );

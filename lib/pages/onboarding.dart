@@ -17,8 +17,9 @@ class _OnboardingState extends State<OnboardingPage> {
   int _start = 8 * 60;
   int _count = 6;
   int _len = 40;
-  int _breakAfter = 3;
+  int _breakAfter = 0;
   int _breakLen = 20;
+  bool _manual = true;
 
   @override
   void dispose() {
@@ -43,9 +44,17 @@ class _OnboardingState extends State<OnboardingPage> {
     final s = S(d.ur);
     d.inst = _name.text.trim().isEmpty ? s.t('app') : _name.text.trim();
     d.type = _type;
-    final base = generatePeriods(
-      start: _start, count: _count, len: _len, breakAfter: _breakAfter, breakLen: _breakLen,
-      periodWord: s.t('period'), breakWord: s.t('break'));
+    final base = _manual
+        ? <Period>[]
+        : generatePeriods(
+            start: _start,
+            count: _count,
+            len: _len,
+            breakAfter: _breakAfter,
+            breakLen: _breakLen,
+            periodWord: s.t('period'),
+            breakWord: s.t('break'),
+          );
     final days = <int, List<Period>>{};
     for (var wd = 1; wd <= 7; wd++) {
       days[wd] = clonePeriods(base);
@@ -99,6 +108,18 @@ class _OnboardingState extends State<OnboardingPage> {
             ),
         ]),
         const SizedBox(height: 8),
+        const SizedBox(height: 12),
+        Text(s.t('timetableSetupMode'), style: const TextStyle(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        SegmentedButton<bool>(
+          segments: [
+            ButtonSegment(value: true, label: Text(s.t('manualSetup'))),
+            ButtonSegment(value: false, label: Text(s.t('quickSetup'))),
+          ],
+          selected: {_manual},
+          onSelectionChanged: (v) => setState(() => _manual = v.first),
+        ),
+        if (!_manual) ...[
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: Text(s.t('startTime')),
@@ -114,6 +135,12 @@ class _OnboardingState extends State<OnboardingPage> {
         _stepper(s.t('periodLen'), _len, 10, 120, 5, (v) => _len = v),
         _stepper(s.t('breakAfter'), _breakAfter, 0, 13, 1, (v) => _breakAfter = v),
         _stepper(s.t('breakLen'), _breakLen, 0, 60, 5, (v) => _breakLen = v),
+        ],
+        if (_manual)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Text(s.t('manualSetupHint')),
+          ),
         const SizedBox(height: 16),
         FilledButton(onPressed: _days.isEmpty ? null : _finish, child: Padding(padding: const EdgeInsets.all(12), child: Text(s.t('finish')))),
       ]),

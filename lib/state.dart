@@ -38,6 +38,23 @@ class AppState extends ChangeNotifier {
 
   Future<void> sync() => Bell.sync(engineRules(data));
 
+  /// Clears the complete timetable system while preserving institution details,
+  /// language, theme, bell sounds and other app preferences.
+  Future<void> resetTimetable() async {
+    data.profiles = [
+      Profile(
+        id: 'main',
+        name: 'Regular',
+        kind: 'regular',
+        workDays: [1, 2, 3, 4, 5, 6],
+        days: {for (var wd = 1; wd <= 7; wd++) wd: <Period>[]},
+      ),
+    ];
+    data.holidays.clear();
+    data.overrides.clear();
+    await save();
+  }
+
   Map<String, dynamic> backupJson() {
     final j = data.toJson();
     return {

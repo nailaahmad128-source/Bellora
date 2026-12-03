@@ -9,6 +9,7 @@ import '../models.dart';
 import '../state.dart';
 import 'health.dart';
 import 'settings.dart';
+import 'profiles.dart';
 
 const _kBlueGrey = Color(0xFF455A64);
 const _kTeal = Color(0xFF00796B);
@@ -214,7 +215,21 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
             boxShadow: [BoxShadow(color: color.withAlpha(90), blurRadius: 24, offset: const Offset(0, 10))],
           ),
           child: Column(children: [
-            Text(clock, style: const TextStyle(color: Colors.white70, fontSize: 16, letterSpacing: 2)),
+            Text(
+              clock,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 42,
+                fontWeight: FontWeight.w300,
+                letterSpacing: 3,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              s.t('currentTime'),
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
             const SizedBox(height: 10),
             SizedBox(
               width: 220,
@@ -275,6 +290,57 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
               st.save();
             },
           ),
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.calendar_month_rounded),
+          label: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Text(s.t('manageTimetable')),
+          ),
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => ProfilesPage(st)),
+          ),
+        ),
+        const SizedBox(height: 6),
+        OutlinedButton.icon(
+          icon: const Icon(Icons.delete_sweep_outlined),
+          style: OutlinedButton.styleFrom(foregroundColor: cs.error),
+          label: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Text(s.t('deleteWholeTimetable')),
+          ),
+          onPressed: () async {
+            final yes = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: Text(s.t('deleteWholeTimetable')),
+                content: Text(s.t('deleteWholeTimetableConfirm')),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: Text(s.t('cancel')),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: cs.error,
+                      foregroundColor: cs.onError,
+                    ),
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: Text(s.t('delete')),
+                  ),
+                ],
+              ),
+            );
+            if (yes == true) {
+              await st.resetTimetable();
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(s.t('timetableCleared'))),
+              );
+            }
+          },
         ),
         if (ps.isNotEmpty) ...[
           Padding(padding: const EdgeInsets.fromLTRB(8, 12, 8, 4), child: Text(s.t('today'), style: const TextStyle(fontWeight: FontWeight.bold))),
