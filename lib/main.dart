@@ -16,6 +16,7 @@ Future<void> main() async {
   }
   runApp(BelloraApp(st));
   WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_initializeApp(st));
     unawaited(_initializeAds());
   });
 }
@@ -58,6 +59,15 @@ class BelloraApp extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+Future<void> _initializeApp(AppState st) async {
+  try {
+    await st.initializeNative();
+    debugPrint('Bellora native engine initialized.');
+  } catch (e) {
+    debugPrint('Bellora native initialization failed: $e');
   }
 }
 
