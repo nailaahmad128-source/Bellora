@@ -45,6 +45,7 @@ if kts:
             val ks = System.getenv("BELLORA_KEYSTORE")
             if (ks != null && ks.isNotEmpty()) {
                 storeFile = file(ks)
+                storeType = "pkcs12"
                 storePassword = System.getenv("BELLORA_STORE_PASSWORD")
                 keyAlias = System.getenv("BELLORA_KEY_ALIAS")
                 keyPassword = System.getenv("BELLORA_KEY_PASSWORD")
@@ -63,6 +64,7 @@ else:
             def ks = System.getenv("BELLORA_KEYSTORE")
             if (ks != null && !ks.isEmpty()) {
                 storeFile file(ks)
+                storeType "pkcs12"
                 storePassword System.getenv("BELLORA_STORE_PASSWORD")
                 keyAlias System.getenv("BELLORA_KEY_ALIAS")
                 keyPassword System.getenv("BELLORA_KEY_PASSWORD")
