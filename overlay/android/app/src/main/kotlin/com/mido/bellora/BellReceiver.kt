@@ -9,7 +9,7 @@ class BellReceiver : BroadcastReceiver() {
         val at = i.getLongExtra("at", 0L)
         val type = i.getStringExtra("type") ?: ""
         val slot = i.getStringExtra("slot") ?: "start"
-        val title = i.getStringExtra("title") ?: "Bellora"
+        val title = i.getStringExtra("title") ?: "Class Bell"
         val body = i.getStringExtra("body") ?: ""
         val now = System.currentTimeMillis()
         try {

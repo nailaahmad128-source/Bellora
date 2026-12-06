@@ -48,6 +48,8 @@ if kts:
                 storePassword = System.getenv("BELLORA_STORE_PASSWORD")
                 keyAlias = System.getenv("BELLORA_KEY_ALIAS")
                 keyPassword = System.getenv("BELLORA_KEY_PASSWORD")
+            } else if (System.getenv("BELLORA_SIGNING") == "1") {
+                throw GradleException("Release signing requested but BELLORA_KEYSTORE is missing")
             }
         }
     }
@@ -64,6 +66,8 @@ else:
                 storePassword System.getenv("BELLORA_STORE_PASSWORD")
                 keyAlias System.getenv("BELLORA_KEY_ALIAS")
                 keyPassword System.getenv("BELLORA_KEY_PASSWORD")
+            } else if (System.getenv("BELLORA_SIGNING") == "1") {
+                throw new GradleException("Release signing requested but BELLORA_KEYSTORE is missing")
             }
         }
     }
@@ -82,7 +86,16 @@ else:
         print("ERROR: signing was requested but the template could not be patched")
         sys.exit(1)
 
-# 3) unit-test dependencies
+# 3) Play Store target API level (required for new submissions from 2026-08-31)
+if kts:
+    src, count = re.subn(r'targetSdk\s*=\s*flutter\.targetSdkVersion', 'targetSdk = 36', src, count=1)
+else:
+    src, count = re.subn(r'targetSdkVersion\s+flutter\.targetSdkVersion', 'targetSdkVersion 36', src, count=1)
+if count != 1:
+    print("ERROR: could not set targetSdk to API 36 in generated Android Gradle file")
+    sys.exit(1)
+
+# 4) unit-test dependencies
 if kts:
     src += '\n// bellora-patch: tests\ndependencies {\n    testImplementation("junit:junit:4.13.2")\n    testImplementation("org.json:json:20231013")\n}\n'
 else:

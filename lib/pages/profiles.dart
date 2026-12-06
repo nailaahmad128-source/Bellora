@@ -73,6 +73,38 @@ class _ProfilesState extends State<ProfilesPage> {
     if (mounted) setState(() {});
   }
 
+  Future<void> _duplicate(Profile source) async {
+    final d = widget.st.data;
+    final s = S(d.languageCode);
+    final name = TextEditingController(text: '${source.name} ${s.t('copySuffix')}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(s.t('duplicateProfile')),
+        content: TextField(controller: name, decoration: InputDecoration(labelText: s.t('name')), autofocus: true),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text(s.t('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: Text(s.t('save'))),
+        ],
+      ),
+    );
+    name.dispose();
+    if (ok != true) return;
+    final copy = Profile.fromJson({
+      ...source.toJson(),
+      'id': 'p${DateTime.now().microsecondsSinceEpoch}',
+      'name': name.text.trim().isEmpty ? '${source.name} ${s.t('copySuffix')}' : name.text.trim(),
+      'kind': 'shift',
+      'from': '',
+      'to': '',
+      'priority': 0,
+      'enabled': true,
+    });
+    d.profiles.add(copy);
+    await widget.st.save();
+    if (mounted) setState(() {});
+  }
+
   Future<void> _add() async {
     final d = widget.st.data;
     final s = S(d.languageCode);
@@ -147,6 +179,7 @@ class _ProfilesState extends State<ProfilesPage> {
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 child: Row(mainAxisAlignment: MainAxisAlignment.end, children: [
                   if (p.ranged) TextButton.icon(icon: const Icon(Icons.date_range), label: Text(s.t('dates')), onPressed: () => _pickRange(p)),
+                  if (!p.ranged) IconButton(tooltip: s.t('duplicateProfile'), icon: const Icon(Icons.copy), onPressed: () => _duplicate(p)),
                   TextButton.icon(icon: const Icon(Icons.edit), label: Text(s.t('edit')), onPressed: () => _edit(p)),
                   TextButton.icon(
                     icon: const Icon(Icons.delete_outline),

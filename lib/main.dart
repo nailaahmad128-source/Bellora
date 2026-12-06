@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 import 'pages/splash.dart';
 import 'state.dart';
 import 'l10n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await MobileAds.instance.initialize();
   final st = AppState();
   await st.load();
   runApp(BelloraApp(st));
@@ -33,7 +35,7 @@ class BelloraApp extends StatelessWidget {
         final d = st.data;
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'Bellora',
+          title: 'Class Bell',
           locale: Locale(d.languageCode),
           supportedLocales: S.supported.keys.map((code) => Locale(code)).toList(),
 

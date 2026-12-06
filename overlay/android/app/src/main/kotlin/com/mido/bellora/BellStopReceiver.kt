@@ -36,7 +36,7 @@ class BellStopReceiver : BroadcastReceiver() {
 
         val repeat = Intent(context, BellRepeatReceiver::class.java)
             .putExtra("slot", intent.getStringExtra("slot") ?: "start")
-            .putExtra("title", intent.getStringExtra("title") ?: "Bellora")
+            .putExtra("title", intent.getStringExtra("title") ?: "Class Bell")
             .putExtra("body", intent.getStringExtra("body") ?: "")
         val pi = PendingIntent.getBroadcast(context, REPEAT_REQUEST_CODE, repeat,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -66,7 +66,7 @@ class BellRepeatReceiver : BroadcastReceiver() {
         BellService.start(
             context,
             intent.getStringExtra("slot") ?: "start",
-            intent.getStringExtra("title") ?: "Bellora",
+            intent.getStringExtra("title") ?: "Class Bell",
             intent.getStringExtra("body") ?: ""
         )
     }

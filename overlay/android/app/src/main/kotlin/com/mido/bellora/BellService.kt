@@ -28,11 +28,11 @@ object BellNotify {
     fun channels(c: Context) {
         if (Build.VERSION.SDK_INT < 26) return
         val nm = c.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val ch = NotificationChannel(CH, "Bellora bells", NotificationManager.IMPORTANCE_HIGH)
+        val ch = NotificationChannel(CH, "Class Bell bells", NotificationManager.IMPORTANCE_HIGH)
         ch.setSound(null, null)
         ch.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         nm.createNotificationChannel(ch)
-        val fb = NotificationChannel(CH_FALLBACK, "Bellora bells (backup)", NotificationManager.IMPORTANCE_HIGH)
+        val fb = NotificationChannel(CH_FALLBACK, "Class Bell bells (backup)", NotificationManager.IMPORTANCE_HIGH)
         val rid = c.resources.getIdentifier("bell_start", "raw", c.packageName)
         if (rid != 0) {
             fb.setSound(Uri.parse("android.resource://" + c.packageName + "/" + rid),
@@ -101,7 +101,7 @@ class BellService : Service() {
 
     override fun onStartCommand(i: Intent?, flags: Int, startId: Int): Int {
         val slot = i?.getStringExtra("slot") ?: "start"
-        val title = i?.getStringExtra("title") ?: "Bellora"
+        val title = i?.getStringExtra("title") ?: "Class Bell"
         val body = i?.getStringExtra("body") ?: ""
         at = i?.getLongExtra("at", 0L) ?: 0L
         type = i?.getStringExtra("type") ?: ""

@@ -11,6 +11,7 @@ import 'health.dart';
 import 'settings.dart';
 import 'profiles.dart';
 import 'onboarding.dart';
+import '../widgets/home_banner_ad.dart';
 
 const _kBlueGrey = Color(0xFF455A64);
 const _kTeal = Color(0xFF00796B);
@@ -366,6 +367,7 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
           onPressed: () => Bell.ring('start', s.t('manualBell'), d.inst),
         ),
       ]),
+      bottomNavigationBar: const BelloraHomeBannerAd(),
     );
   }
 }

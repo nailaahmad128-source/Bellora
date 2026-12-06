@@ -1,4 +1,4 @@
-# Bellora 1.0.2 – Global Quality Audit
+# Bellora 1.0.3 – Global Quality Audit
 
 ## Source inspected
 - Base archive: Bellora 1.0.1 (version 1.0.1+11)
@@ -57,3 +57,30 @@ user-granted `SCHEDULE_EXACT_ALARM` route and clearly explain the permission.
 - XML/manifest and source-level checks can be performed here.
 - Flutter, Dart, Gradle and Kotlin compiler are not installed in this workspace; no compile,
   unit-test execution or physical-device test is claimed.
+
+
+## 1.0.3 feature iteration
+- Added the Smart Timetable Generator and protected replacement flow.
+- Added duplication of regular/shift profiles as a new editable shift profile.
+- Updated version to 1.0.3+13.
+- New feature labels have Urdu and English translations; full translation of every screen in all 15 locales remains outstanding.
+- No Flutter/Dart/Gradle compiler is available in this environment; compilation and device validation remain mandatory in GitHub Actions and on real devices.
+
+
+## 1.0.4 ad and release-preparation changes
+- Added `google_mobile_ads` and startup initialization.
+- Added one bottom anchored adaptive banner on Home only; no app-open/interstitial/rewarded ads.
+- Uses Google sample test App ID and test banner IDs by default. Publisher must replace the App ID and pass a production banner ID with `--dart-define`.
+- Added INTERNET and ACCESS_NETWORK_STATE permissions.
+- Added a CI guard so version-tag builds fail if release-signing secrets are absent.
+- Added Play Store checklist and privacy-policy template.
+- Consent/UMP, publisher IDs, final privacy policy URL, target audience declarations, signed release and real-device tests remain publisher/release gates.
+
+
+## First Play release reset and build safeguards
+- Version is reset to `1.0.0+1` because the app has not yet been publicly released.
+- CI now uses the pubspec version instead of replacing the Android version code with the GitHub run number.
+- Without all four release-signing secrets, CI creates only a debug APK; it does not create a Play-submittable release AAB.
+- With all four secrets, CI creates signed release APK and AAB.
+- Android Gradle patch explicitly targets API 36 for new Play submissions in December 2026.
+- Play release still requires publisher-specific AdMob IDs, UMP consent setup, a real privacy policy and contact, Play Console declarations, signing key custody, and successful real-device/internal testing.
