@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart' hide AppState;
@@ -7,10 +8,16 @@ import 'l10n.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await MobileAds.instance.initialize();
   final st = AppState();
-  await st.load();
+  try {
+    await st.load().timeout(const Duration(seconds: 10));
+  } catch (e) {
+    debugPrint('App state loading error: $e');
+  }
   runApp(BelloraApp(st));
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    unawaited(_initializeAds());
+  });
 }
 
 ThemeData _theme(Brightness b) {
@@ -51,5 +58,14 @@ class BelloraApp extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+Future<void> _initializeAds() async {
+  try {
+    await MobileAds.instance.initialize();
+    debugPrint('Mobile Ads initialized.');
+  } catch (e) {
+    debugPrint('Mobile Ads initialization failed: $e');
   }
 }
