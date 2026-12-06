@@ -39,6 +39,9 @@ jobs:
             echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/bellora-release.jks"
             test -s "$RUNNER_TEMP/bellora-release.jks"
             echo "BELLORA_KEYSTORE=$RUNNER_TEMP/bellora-release.jks" >> "$GITHUB_ENV"
+            echo "BELLORA_STORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
+            echo "BELLORA_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "BELLORA_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
             echo "BELLORA_SIGNING=1" >> "$GITHUB_ENV"
             echo "release_ready=true" >> "$GITHUB_OUTPUT"
           else
