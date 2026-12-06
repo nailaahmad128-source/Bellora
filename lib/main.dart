@@ -1,7 +1,5 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:google_mobile_ads/google_mobile_ads.dart' hide AppState;
 import 'pages/splash.dart';
 import 'state.dart';
 import 'l10n.dart';
@@ -9,16 +7,8 @@ import 'l10n.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final st = AppState();
-  try {
-    await st.load().timeout(const Duration(seconds: 10));
-  } catch (e) {
-    debugPrint('App state loading error: $e');
-  }
+  await st.load();
   runApp(BelloraApp(st));
-  WidgetsBinding.instance.addPostFrameCallback((_) {
-    unawaited(_initializeApp(st));
-    unawaited(_initializeAds());
-  });
 }
 
 ThemeData _theme(Brightness b) {
@@ -43,7 +33,7 @@ class BelloraApp extends StatelessWidget {
         final d = st.data;
         return MaterialApp(
           debugShowCheckedModeBanner: false,
-          title: 'Class Bell',
+          title: 'Bellora',
           locale: Locale(d.languageCode),
           supportedLocales: S.supported.keys.map((code) => Locale(code)).toList(),
 
@@ -59,23 +49,5 @@ class BelloraApp extends StatelessWidget {
         );
       },
     );
-  }
-}
-
-Future<void> _initializeApp(AppState st) async {
-  try {
-    await st.initializeNative();
-    debugPrint('Bellora native engine initialized.');
-  } catch (e) {
-    debugPrint('Bellora native initialization failed: $e');
-  }
-}
-
-Future<void> _initializeAds() async {
-  try {
-    await MobileAds.instance.initialize();
-    debugPrint('Mobile Ads initialized.');
-  } catch (e) {
-    debugPrint('Mobile Ads initialization failed: $e');
   }
 }

@@ -24,15 +24,9 @@ class AppState extends ChangeNotifier {
       }
     }
     if (data.onboarded) {
-      // Persist migrated data without invoking Android during startup.
-      await p.setString(_key, jsonEncode(data.toJson()));
+      await Bell.requestNotif();
+      await save();
     }
-  }
-
-  Future<void> initializeNative() async {
-    if (!data.onboarded) return;
-    await sync();
-    await Bell.requestNotif();
   }
 
   Future<void> save({bool resync = true}) async {
