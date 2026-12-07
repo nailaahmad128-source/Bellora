@@ -88,7 +88,31 @@ else:
         print("ERROR: signing was requested but the template could not be patched")
         sys.exit(1)
 
-# 3) Play Store target API level (required for new submissions from 2026-08-31)
+# 3) Disable R8 and resource shrinking for reliable release startup.
+bt = re.search(r"\bbuildTypes\s*\{", src)
+if not bt:
+    print("ERROR: buildTypes block not found")
+    sys.exit(1)
+
+release = re.search(r"\brelease\s*\{", src[bt.end():])
+if not release:
+    print("ERROR: release build type not found")
+    sys.exit(1)
+
+insert_at = bt.end() + release.end()
+shrink = (
+    "\\n        // bellora-patch: disable release shrinking\\n"
+    "        isMinifyEnabled = false\\n"
+    "        isShrinkResources = false\\n"
+    if kts else
+    "\\n        // bellora-patch: disable release shrinking\\n"
+    "        minifyEnabled false\\n"
+    "        shrinkResources false\\n"
+)
+src = src[:insert_at] + shrink + src[insert_at:]
+print("Release R8 and resource shrinking disabled")
+
+# 4) Play Store target API level (required for new submissions from 2026-08-31) (required for new submissions from 2026-08-31)
 if kts:
     src, count = re.subn(r'targetSdk\s*=\s*flutter\.targetSdkVersion', 'targetSdk = 36', src, count=1)
 else:
