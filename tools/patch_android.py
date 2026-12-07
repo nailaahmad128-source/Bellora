@@ -101,13 +101,14 @@ if not release:
 
 insert_at = bt.end() + release.end()
 shrink = (
-    "\\n        // bellora-patch: disable release shrinking\\n"
-    "        isMinifyEnabled = false\\n"
-    "        isShrinkResources = false\\n"
-    if kts else
-    "\\n        // bellora-patch: disable release shrinking\\n"
-    "        minifyEnabled false\\n"
-    "        shrinkResources false\\n"
+    "\n        // bellora-patch: disable release shrinking\n"
+    + (
+        "        isMinifyEnabled = false\n"
+        "        isShrinkResources = false\n"
+        if kts else
+        "        minifyEnabled false\n"
+        "        shrinkResources false\n"
+    )
 )
 src = src[:insert_at] + shrink + src[insert_at:]
 print("Release R8 and resource shrinking disabled")
