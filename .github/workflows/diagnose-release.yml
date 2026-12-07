@@ -1,101 +1,312 @@
-name: Diagnose Release Crash
+name: Diagnose Release Crash (temporary)
+
+# Manual trigger only. Does NOT run on push / PR / tags.
+# Save as .github/workflows/diagnose-release.yml  (build.yml is not touched).
+# Delete this file once the crash cause is known.
+#
+# v2 changes (diagnostic only):
+#  * second build now sets isMinifyEnabled=false / isShrinkResources=false EXPLICITLY in the
+#    generated android/app/build.gradle.kts (the --no-shrink flag alone was proven to do nothing:
+#    the previous run's Gradle command line carried no shrink property and R8 still ran)
+#  * build/ is deleted before every build (previous run reused 200 UP-TO-DATE tasks from build #1)
+#  * R8 status comes from the build log of THAT build + mapping.txt freshness, never from leftovers
+#  * hard gates: no R8/resource-shrink task in the no-shrink log, and the two APK hashes must differ
+# App source, signing, package ID and user data are not changed.
+
 on:
   workflow_dispatch:
+
 permissions:
   contents: read
-concurrency:
-  group: diagnose-release-${{ github.ref }}
-  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
 jobs:
   diagnose:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - name: Require existing release signing secrets
+
+      # Same signing logic as build.yml: same key as the APK installed on the phone.
+      - name: Prepare release signing (same secrets as build.yml)
         env:
           KS_B64: ${{ secrets.BELLORA_KEYSTORE_BASE64 }}
           STORE_PASS: ${{ secrets.BELLORA_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.BELLORA_KEY_ALIAS }}
           KEY_PASS: ${{ secrets.BELLORA_KEY_PASSWORD }}
         run: |
-          set -euo pipefail
-          test -n "$KS_B64" && test -n "$STORE_PASS" && test -n "$KEY_ALIAS" && test -n "$KEY_PASS" || { echo 'All four BELLORA signing secrets are required.'; exit 1; }
-          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/bellora-release.jks"
-          test -s "$RUNNER_TEMP/bellora-release.jks"
-          echo "BELLORA_KEYSTORE=$RUNNER_TEMP/bellora-release.jks" >> "$GITHUB_ENV"
-          echo "BELLORA_STORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
-          echo "BELLORA_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "BELLORA_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
-          echo "BELLORA_SIGNING=1" >> "$GITHUB_ENV"
-      - name: Generate Android project and apply existing overlay
+          if [ -n "$KS_B64" ] && [ -n "$STORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/bellora-release.jks"
+            test -s "$RUNNER_TEMP/bellora-release.jks"
+            echo "BELLORA_KEYSTORE=$RUNNER_TEMP/bellora-release.jks" >> "$GITHUB_ENV"
+            echo "BELLORA_STORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
+            echo "BELLORA_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+            echo "BELLORA_KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+            echo "BELLORA_SIGNING=1" >> "$GITHUB_ENV"
+          else
+            echo "::error::Signing secrets missing. A debug-signed release would not be comparable; stopping."
+            exit 1
+          fi
+
+      # Identical to the scaffold step in build.yml.
+      - name: Generate Android scaffold, apply overlay and Gradle patch
+        env:
+          BELLORA_STORE_PASSWORD: ${{ secrets.BELLORA_STORE_PASSWORD }}
+          BELLORA_KEY_ALIAS: ${{ secrets.BELLORA_KEY_ALIAS }}
+          BELLORA_KEY_PASSWORD: ${{ secrets.BELLORA_KEY_PASSWORD }}
         run: |
-          set -euo pipefail
-          cp -r lib "$RUNNER_TEMP/lib_bak"
-          cp -r test "$RUNNER_TEMP/test_bak"
-          cp pubspec.yaml "$RUNNER_TEMP/pubspec_bak.yaml"
+          cp -r lib /tmp/lib_bak
+          cp -r test /tmp/test_bak
+          cp pubspec.yaml /tmp/pubspec_bak.yaml
           flutter create --platforms=android --org com.mido --project-name bellora .
           rm -rf lib test
-          cp -r "$RUNNER_TEMP/lib_bak" lib
-          cp -r "$RUNNER_TEMP/test_bak" test
-          cp "$RUNNER_TEMP/pubspec_bak.yaml" pubspec.yaml
+          cp -r /tmp/lib_bak lib
+          cp -r /tmp/test_bak test
+          cp /tmp/pubspec_bak.yaml pubspec.yaml
           cp -r overlay/android/. android/
           python3 tools/patch_android.py
-      - name: Resolve dependencies and capture generated Gradle configuration
+
+      - run: flutter pub get
+
+      # ---------- helpers (diagnostic only; nothing here touches app code) ----------
+      - name: Write diagnostic helpers
         run: |
-          set -euo pipefail
-          flutter pub get
-          mkdir -p diagnostic-output
+          mkdir -p diag out
+          cat > "$RUNNER_TEMP/evidence.sh" <<'EVEOF'
+          # Evidence is derived ONLY from the log of the build labelled $1 and from a build/ dir
+          # that was deleted right before that build, so nothing can be stale.
+          collect_evidence() {
+            local label="$1" d="diag/$1"
+            local log="$d/build.log"
+            mkdir -p "$d/mapping"
+            {
+              echo "label: $label"
+              echo "build_started_epoch: $(cat "$d/build_started_epoch.txt" 2>/dev/null || echo unknown)"
+              echo "log lines mentioning minifyReleaseWithR8 (planned or executed): $(grep -c 'minifyReleaseWithR8' "$log" || true)"
+              echo "log lines mentioning shrunk-resources tasks: $(grep -cE 'convertShrunkResourcesToBinaryRelease|shrinkReleaseRes' "$log" || true)"
+              echo "--- executed R8 task lines:"
+              grep -E '> Task :app:minifyReleaseWithR8' "$log" | sed -E 's/^\[[^]]*\] //' | sort | uniq -c || true
+              echo "--- dex tasks planned (expected when R8 is OFF):"
+              grep -oE "task ':app:(dexBuilderRelease|mergeDexRelease|mergeExtDexRelease)'" "$log" | sort -u || true
+              echo "--- UP-TO-DATE task lines in this log: $(grep -c 'UP-TO-DATE' "$log" || true)"
+              if [ -f build/app/outputs/mapping/release/mapping.txt ]; then
+                cp -r build/app/outputs/mapping/release/. "$d/mapping/" || true
+                local m s
+                m=$(stat -c %Y build/app/outputs/mapping/release/mapping.txt)
+                s=$(cat "$d/build_started_epoch.txt" 2>/dev/null || echo 0)
+                if [ "$m" -ge "$s" ]; then
+                  echo "mapping.txt: PRESENT and FRESH (written during this build)"
+                else
+                  echo "mapping.txt: PRESENT but STALE (older than this build start) - IGNORE"
+                fi
+              else
+                echo "mapping.txt: ABSENT"
+              fi
+            } 2>&1 | tee "$d/evidence.txt"
+          }
+
+          # app class descriptors visible in the dex files (obfuscation / renaming evidence)
+          list_app_classes() {
+            unzip -p "$1" 'classes*.dex' 2>/dev/null | grep -a -o 'Lcom/mido/bellora/[A-Za-z0-9_$]*;' | sort -u > "$2" || true
+            echo "app class descriptors in dex: $(wc -l < "$2")"
+          }
+          EVEOF
+          cat > "$RUNNER_TEMP/patch_noshrink.py" <<'PYEOF'
+          import re, sys
+          path, mode = sys.argv[1], sys.argv[2]
+          s = open(path, encoding="utf-8").read()
+          m = re.search(r"buildTypes\s*\{\s*release\s*\{", s)
+          if not m:
+              sys.exit("release buildType block not found in " + path)
+          ins = ("\n            // DIAGNOSTIC ONLY (diagnose-release.yml): explicit no-shrink override"
+                 "\n            isMinifyEnabled = false"
+                 "\n            isShrinkResources = false")
+          s = s[:m.end()] + ins + s[m.end():]
+          if mode == "dsl+api":
+              s += """
+
+          // DIAGNOSTIC ONLY (diagnose-release.yml, contingency attempt 2)
+          androidComponents {
+              beforeVariants(selector().withBuildType("release")) { variantBuilder ->
+                  variantBuilder.isMinifyEnabled = false
+                  variantBuilder.shrinkResources = false
+              }
+          }
+          """
+          open(path, "w", encoding="utf-8").write(s)
+          print("patched", path, "mode =", mode)
+          PYEOF
+
+      # ---------- 1. Print the ACTUAL generated Gradle configuration ----------
+      - name: Print generated Gradle configuration
+        run: |
+          flutter --version | tee diag/flutter-version.txt
           {
-            echo '=== Flutter ==='; flutter --version
-            echo '=== Dart dependency versions ==='; grep -A5 -B2 'google_mobile_ads\|shared_preferences' pubspec.lock || true
-            echo '=== Generated Gradle files ==='
-            find android -maxdepth 3 \( -name 'build.gradle' -o -name 'build.gradle.kts' -o -name 'gradle.properties' -o -name 'proguard-rules.pro' \) -type f -print -exec cat {} \;
-            echo '=== Shrink/minify/proguard settings ==='
-            grep -RInE 'isMinifyEnabled|minifyEnabled|isShrinkResources|shrinkResources|proguardFiles|android.enableR8' android || true
-          } > diagnostic-output/generated-gradle.txt
-      - name: Build normal signed Release APK
+            for f in \
+              android/app/build.gradle android/app/build.gradle.kts \
+              android/build.gradle android/build.gradle.kts \
+              android/settings.gradle android/settings.gradle.kts \
+              android/gradle.properties \
+              android/gradle/wrapper/gradle-wrapper.properties \
+              pubspec.lock; do
+              if [ -f "$f" ]; then echo; echo "=================== $f"; cat "$f"; fi
+            done
+          } > diag/generated-gradle.txt
+          cat diag/generated-gradle.txt
+          echo "=== explicit minify/shrink/proguard settings in generated Android files ==="
+          grep -rniE "minify|shrink|proguard" android/app/build.gradle* android/gradle.properties 2>/dev/null || echo "(none found)"
+
+      # ---------- 2a. NORMAL release: unchanged build, clean build dir ----------
+      - name: Build NORMAL release APK (clean, verbose)
         run: |
-          set -euo pipefail
-          flutter build apk --release -v 2>&1 | tee diagnostic-output/build-normal.log
-          cp build/app/outputs/flutter-apk/app-release.apk diagnostic-output/bellora-release-normal.apk
-          if [ -d build/app/outputs/mapping/release ]; then
-            echo 'R8_MAPPING_PRESENT=true' > diagnostic-output/normal-R8_STATUS.txt
-            find build/app/outputs/mapping/release -maxdepth 1 -type f -printf '%f\n' >> diagnostic-output/normal-R8_STATUS.txt
-          else
-            echo 'R8_MAPPING_PRESENT=false' > diagnostic-output/normal-R8_STATUS.txt
+          source "$RUNNER_TEMP/evidence.sh"
+          rm -rf build out/normal diag/normal
+          mkdir -p out/normal diag/normal
+          date +%s > diag/normal/build_started_epoch.txt
+          flutter build apk --release -v 2>&1 | tee diag/normal/build.log
+          cp build/app/outputs/flutter-apk/app-release.apk out/normal/bellora-release-normal.apk
+          collect_evidence normal
+          if ! grep -q 'minifyReleaseWithR8' diag/normal/build.log; then
+            echo "::warning::NORMAL build did not run R8 - the R8 hypothesis would then be moot."
           fi
-          sha256sum diagnostic-output/bellora-release-normal.apk >> diagnostic-output/normal-R8_STATUS.txt
-      - name: Build signed Release APK without shrinking
+
+      # ---------- 2b. NO-SHRINK release: explicit Gradle override, clean build dir ----------
+      - name: Build NO-SHRINK release APK (explicit override, gated)
         run: |
-          set -euo pipefail
-          rm -rf build/app/outputs/mapping/release
-          flutter build apk --release --no-shrink -v 2>&1 | tee diagnostic-output/build-noshrink.log
-          cp build/app/outputs/flutter-apk/app-release.apk diagnostic-output/bellora-release-noshrink.apk
-          if [ -d build/app/outputs/mapping/release ]; then
-            echo 'R8_MAPPING_PRESENT=true' > diagnostic-output/noshrink-R8_STATUS.txt
-          else
-            echo 'R8_MAPPING_PRESENT=false' > diagnostic-output/noshrink-R8_STATUS.txt
-          fi
-          sha256sum diagnostic-output/bellora-release-noshrink.apk >> diagnostic-output/noshrink-R8_STATUS.txt
-      - name: Verify APK signatures and inspect package metadata
-        run: |
-          set -euo pipefail
-          for apk in diagnostic-output/bellora-release-normal.apk diagnostic-output/bellora-release-noshrink.apk; do
-            echo "=== $apk ===" >> diagnostic-output/apk-inspection.txt
-            jarsigner -verify "$apk" >> diagnostic-output/apk-inspection.txt 2>&1
-            "$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)/aapt" dump badging "$apk" >> diagnostic-output/apk-inspection.txt
+          set +e
+          source "$RUNNER_TEMP/evidence.sh"
+          KTS=android/app/build.gradle.kts
+          [ -f "$KTS" ] || { echo "::error::$KTS not found"; exit 1; }
+          cp "$KTS" "$RUNNER_TEMP/build.gradle.kts.orig"
+
+          run_attempt() {
+            local label="$1" mode="$2" rc
+            cp "$RUNNER_TEMP/build.gradle.kts.orig" "$KTS"
+            python3 "$RUNNER_TEMP/patch_noshrink.py" "$KTS" "$mode" || return 90
+            rm -rf build "diag/$label" "out/$label"
+            mkdir -p "diag/$label" "out/$label"
+            cp "$KTS" "diag/$label/build.gradle.kts.PATCHED"
+            date +%s > "diag/$label/build_started_epoch.txt"
+            flutter build apk --release --no-shrink -v 2>&1 | tee "diag/$label/build.log"
+            rc=${PIPESTATUS[0]}
+            collect_evidence "$label"
+            [ "$rc" -eq 0 ] || { echo "::warning::$label: flutter build failed (rc=$rc)"; return 91; }
+            # GATE: no R8 task and no resource-shrinking task may appear in this build's log
+            if grep -qE 'minifyReleaseWithR8|convertShrunkResourcesToBinaryRelease|shrinkReleaseRes' "diag/$label/build.log"; then
+              echo "::warning::$label: shrinking tasks STILL present in the Gradle log:"
+              grep -oE "minifyReleaseWithR8|convertShrunkResourcesToBinaryRelease|shrinkReleaseRes" "diag/$label/build.log" | sort | uniq -c
+              return 92
+            fi
+            cp build/app/outputs/flutter-apk/app-release.apk "out/$label/bellora-release-noshrink.apk"
+            return 0
+          }
+
+          WINNER=""
+          for spec in "noshrink-a1:dsl" "noshrink-a2:dsl+api"; do
+            label="${spec%%:*}"; mode="${spec#*:}"
+            echo "::group::Attempt $label (override mode: $mode)"
+            run_attempt "$label" "$mode"; r=$?
+            echo "::endgroup::"
+            echo "attempt $label -> result code $r (0 = no-shrink verified)"
+            if [ "$r" -eq 0 ]; then WINNER="$label"; break; fi
           done
+
+          cp "$RUNNER_TEMP/build.gradle.kts.orig" "$KTS"   # leave generated scaffold untouched
+          if [ -z "$WINNER" ]; then
+            echo "::error::No attempt produced a build WITHOUT R8/resource shrinking. See diag/noshrink-a*/build.log"
+            exit 1
+          fi
+          mkdir -p out/noshrink
+          cp "out/$WINNER/bellora-release-noshrink.apk" out/noshrink/bellora-release-noshrink.apk
+          echo "$WINNER" > diag/noshrink-winner.txt
+          echo "No-shrink verified by attempt: $WINNER"
+
+      # ---------- 3. Hash comparison (hard gate) ----------
+      - name: Verify the two APKs differ
+        run: |
+          sha256sum out/normal/bellora-release-normal.apk out/noshrink/bellora-release-noshrink.apk | tee diag/sha256.txt
+          h1=$(sha256sum out/normal/bellora-release-normal.apk | cut -d' ' -f1)
+          h2=$(sha256sum out/noshrink/bellora-release-noshrink.apk | cut -d' ' -f1)
+          if [ "$h1" = "$h2" ]; then
+            echo "::error::Both APKs have the same SHA-256 - the comparison is INVALID."
+            exit 1
+          fi
+          echo "OK: SHA-256 hashes differ."
+
+      # ---------- 4. Inspect both APKs (read-only) ----------
+      - name: Inspect APKs (manifest, signature, contents)
+        if: always()
+        run: |
+          source "$RUNNER_TEMP/evidence.sh"
+          BT="$ANDROID_HOME/build-tools/$(ls "$ANDROID_HOME/build-tools" | sort -V | tail -1)"
+          for v in normal noshrink; do
+            apk="out/$v/bellora-release-$v.apk"
+            [ -f "$apk" ] || { echo "(no $apk)"; continue; }
+            {
+              echo "################ $apk"
+              ls -l "$apk"
+              sha256sum "$apk"
+              echo "--- signature"
+              "$BT/apksigner" verify --print-certs "$apk" 2>&1 | grep -E "Signer #1 certificate (DN|SHA-256)|Verifies" || true
+              echo "--- badging"
+              "$BT/aapt2" dump badging "$apk" 2>&1 | grep -E "^package|sdkVersion|targetSdkVersion|native-code|application-debuggable" || true
+              echo "--- native libs / dex"
+              unzip -l "$apk" | grep -E "lib/.*(libapp|libflutter)\.so|classes[0-9]*\.dex|resources.arsc" || true
+              echo "--- app classes visible in dex (renamed classes will be missing)"
+              list_app_classes "$apk" "diag/app-classes-$v.txt"
+            } | tee "diag/apk-inspect-$v.txt"
+          done
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Release crash diagnostics (v2)"
+            echo
+            echo "| check | result |"
+            echo "|---|---|"
+            echo "| NORMAL build: R8 task in log | $(grep -c 'minifyReleaseWithR8' diag/normal/build.log 2>/dev/null || echo n/a) line(s) |"
+            echo "| NORMAL build: mapping.txt | $(grep '^mapping.txt' diag/normal/evidence.txt 2>/dev/null || echo n/a) |"
+            echo "| NO-SHRINK verified by | $(cat diag/noshrink-winner.txt 2>/dev/null || echo 'NONE (see logs)') |"
+            for a in noshrink-a1 noshrink-a2; do
+              [ -f "diag/$a/evidence.txt" ] && echo "| $a: R8 log lines / mapping | $(grep -m1 'minifyReleaseWithR8' diag/$a/evidence.txt | sed 's/.*: //') / $(grep '^mapping.txt' diag/$a/evidence.txt) |"
+            done
+            echo "| SHA-256 | $(cut -c1-16 diag/sha256.txt 2>/dev/null | tr '\n' ' ') |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: bellora-release-diagnostics-${{ github.run_number }}
-          path: diagnostic-output/
-          retention-days: 14
+          name: diag-release-normal-${{ github.run_number }}
+          path: out/normal/bellora-release-normal.apk
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag-release-noshrink-${{ github.run_number }}
+          path: out/noshrink/bellora-release-noshrink.apk
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: diag-logs-${{ github.run_number }}
+          path: diag/
+          if-no-files-found: ignore
+          retention-days: 7
