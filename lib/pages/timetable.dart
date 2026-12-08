@@ -4,6 +4,7 @@ import '../models.dart';
 import '../state.dart';
 import 'period_editor.dart';
 
+import '../widgets/home_banner_ad.dart';
 class TimetablePage extends StatefulWidget {
   final AppState st;
   final Profile profile;
@@ -124,6 +125,7 @@ class _TimetableState extends State<TimetablePage> {
     final s = S(st.data.languageCode);
     final ps = p.forDay(day);
     return Scaffold(
+    bottomNavigationBar: const BelloraHomeBannerAd(),
       appBar: AppBar(
         title: Text(p.name),
         actions: [

@@ -5,6 +5,7 @@ import '../models.dart';
 import '../state.dart';
 import 'oem_guides.dart';
 
+import '../widgets/home_banner_ad.dart';
 class HealthPage extends StatefulWidget {
   final AppState st;
   const HealthPage(this.st, {super.key});
@@ -154,6 +155,7 @@ class _HealthState extends State<HealthPage> with WidgetsBindingObserver {
     ));
 
     return Scaffold(
+    bottomNavigationBar: const BelloraHomeBannerAd(),
       appBar: AppBar(title: Text(s.t('healthTitle')), actions: [IconButton(tooltip: s.t('refresh'), icon: const Icon(Icons.refresh), onPressed: _load)]),
       body: ListView(padding: const EdgeInsets.all(12), children: rows),
     );

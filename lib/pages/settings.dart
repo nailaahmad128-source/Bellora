@@ -8,6 +8,7 @@ import 'profiles.dart';
 import 'score.dart';
 import 'sounds.dart';
 
+import '../widgets/home_banner_ad.dart';
 class SettingsPage extends StatefulWidget {
   final AppState st;
   const SettingsPage(this.st, {super.key});
@@ -47,6 +48,7 @@ class _SettingsState extends State<SettingsPage> {
     Widget tile(IconData i, String t, String sub, VoidCallback f) =>
         Card(child: ListTile(leading: Icon(i), title: Text(t), subtitle: Text(sub), trailing: const Icon(Icons.chevron_right), onTap: f));
     return Scaffold(
+    bottomNavigationBar: const BelloraHomeBannerAd(),
       appBar: AppBar(title: Text(s.t('settings'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         tile(Icons.calendar_month, s.t('manageTimetable'), s.t('timetablesSub'), () => _go(ProfilesPage(st))),

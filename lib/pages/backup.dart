@@ -5,6 +5,7 @@ import '../bridge.dart';
 import '../l10n.dart';
 import '../state.dart';
 
+import '../widgets/home_banner_ad.dart';
 class BackupPage extends StatefulWidget {
   final AppState st;
   const BackupPage(this.st, {super.key});
@@ -83,6 +84,7 @@ class _BackupState extends State<BackupPage> {
   Widget build(BuildContext context) {
     final s = _s;
     return Scaffold(
+    bottomNavigationBar: const BelloraHomeBannerAd(),
       appBar: AppBar(title: Text(s.t('backup'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Card(child: ListTile(leading: const Icon(Icons.save_alt), title: Text(s.t('exportFile')), onTap: _export)),

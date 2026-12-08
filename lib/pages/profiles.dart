@@ -4,6 +4,7 @@ import '../models.dart';
 import '../state.dart';
 import 'timetable.dart';
 
+import '../widgets/home_banner_ad.dart';
 class ProfilesPage extends StatefulWidget {
   final AppState st;
   const ProfilesPage(this.st, {super.key});
@@ -152,6 +153,7 @@ class _ProfilesState extends State<ProfilesPage> {
     final d = st.data;
     final s = S(d.languageCode);
     return Scaffold(
+    bottomNavigationBar: const BelloraHomeBannerAd(),
       appBar: AppBar(title: Text(s.t('profiles'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Padding(padding: const EdgeInsets.all(8), child: Text(s.t('profilesHelp'), style: const TextStyle(fontSize: 13))),

@@ -5,6 +5,7 @@ import '../l10n.dart';
 import '../models.dart';
 import '../state.dart';
 
+import '../widgets/home_banner_ad.dart';
 class SoundsPage extends StatefulWidget {
   final AppState st;
   const SoundsPage(this.st, {super.key});
@@ -61,6 +62,7 @@ class _SoundsState extends State<SoundsPage> {
     final sc = d.sound;
     final s = S(d.languageCode);
     return Scaffold(
+    bottomNavigationBar: const BelloraHomeBannerAd(),
       appBar: AppBar(title: Text(s.t('sounds'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Padding(padding: const EdgeInsets.all(8), child: Text(s.t('soundsHelp'), style: const TextStyle(fontSize: 13))),

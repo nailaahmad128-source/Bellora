@@ -3,6 +3,7 @@ import '../bridge.dart';
 import '../l10n.dart';
 import '../state.dart';
 
+import '../widgets/home_banner_ad.dart';
 class ScorePage extends StatefulWidget {
   final AppState st;
   const ScorePage(this.st, {super.key});
@@ -50,6 +51,7 @@ class _ScoreState extends State<ScorePage> {
       if (e is Map && e['total'] is int && (e['total'] as int) > maxDay) maxDay = e['total'] as int;
     }
     return Scaffold(
+    bottomNavigationBar: const BelloraHomeBannerAd(),
       appBar: AppBar(title: Text(s.t('score')), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
       body: r == null
           ? const Center(child: CircularProgressIndicator())

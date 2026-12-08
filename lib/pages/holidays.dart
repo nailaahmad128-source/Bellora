@@ -5,6 +5,7 @@ import '../models.dart';
 import '../state.dart';
 import 'period_editor.dart';
 
+import '../widgets/home_banner_ad.dart';
 class HolidaysPage extends StatefulWidget {
   final AppState st;
   const HolidaysPage(this.st, {super.key});
@@ -77,6 +78,7 @@ class _HolidaysState extends State<HolidaysPage> {
       MaterialPageRoute(
         builder: (_) => StatefulBuilder(builder: (ctx, setS) {
           return Scaffold(
+    bottomNavigationBar: const BelloraHomeBannerAd(),
             appBar: AppBar(title: Text('${s.t('customDay')} ${o.date}')),
             body: PeriodListView(
               s: s,
@@ -103,6 +105,7 @@ class _HolidaysState extends State<HolidaysPage> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
+    bottomNavigationBar: const BelloraHomeBannerAd(),
         appBar: AppBar(
           title: Text(s.t('holidays')),
           bottom: TabBar(tabs: [Tab(text: s.t('holidays')), Tab(text: s.t('tempDays'))]),
