@@ -125,7 +125,7 @@ class _TimetableState extends State<TimetablePage> {
     final s = S(st.data.languageCode);
     final ps = p.forDay(day);
     return Scaffold(
-    bottomNavigationBar: const BelloraHomeBannerAd(),
+    bottomNavigationBar: const BelloraHomeBannerAd(placement: 'timetable'),
       appBar: AppBar(
         title: Text(p.name),
         actions: [

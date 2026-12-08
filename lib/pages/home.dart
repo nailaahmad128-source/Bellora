@@ -367,7 +367,7 @@ class _HomeState extends State<HomePage> with WidgetsBindingObserver {
           onPressed: () => Bell.ring('start', s.t('manualBell'), d.inst),
         ),
       ]),
-      bottomNavigationBar: const BelloraHomeBannerAd(),
+      bottomNavigationBar: const BelloraHomeBannerAd(placement: 'home'),
     );
   }
 }

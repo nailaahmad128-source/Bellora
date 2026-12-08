@@ -62,7 +62,7 @@ class _SoundsState extends State<SoundsPage> {
     final sc = d.sound;
     final s = S(d.languageCode);
     return Scaffold(
-    bottomNavigationBar: const BelloraHomeBannerAd(),
+    bottomNavigationBar: const BelloraHomeBannerAd(placement: 'sounds'),
       appBar: AppBar(title: Text(s.t('sounds'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Padding(padding: const EdgeInsets.all(8), child: Text(s.t('soundsHelp'), style: const TextStyle(fontSize: 13))),

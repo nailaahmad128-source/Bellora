@@ -51,7 +51,7 @@ class _ScoreState extends State<ScorePage> {
       if (e is Map && e['total'] is int && (e['total'] as int) > maxDay) maxDay = e['total'] as int;
     }
     return Scaffold(
-    bottomNavigationBar: const BelloraHomeBannerAd(),
+    bottomNavigationBar: const BelloraHomeBannerAd(placement: 'score'),
       appBar: AppBar(title: Text(s.t('score')), actions: [IconButton(onPressed: _load, icon: const Icon(Icons.refresh))]),
       body: r == null
           ? const Center(child: CircularProgressIndicator())

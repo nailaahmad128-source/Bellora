@@ -155,7 +155,7 @@ class _HealthState extends State<HealthPage> with WidgetsBindingObserver {
     ));
 
     return Scaffold(
-    bottomNavigationBar: const BelloraHomeBannerAd(),
+    bottomNavigationBar: const BelloraHomeBannerAd(placement: 'health'),
       appBar: AppBar(title: Text(s.t('healthTitle')), actions: [IconButton(tooltip: s.t('refresh'), icon: const Icon(Icons.refresh), onPressed: _load)]),
       body: ListView(padding: const EdgeInsets.all(12), children: rows),
     );

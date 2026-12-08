@@ -78,7 +78,7 @@ class _HolidaysState extends State<HolidaysPage> {
       MaterialPageRoute(
         builder: (_) => StatefulBuilder(builder: (ctx, setS) {
           return Scaffold(
-    bottomNavigationBar: const BelloraHomeBannerAd(),
+    bottomNavigationBar: const BelloraHomeBannerAd(placement: 'holidays'),
             appBar: AppBar(title: Text('${s.t('customDay')} ${o.date}')),
             body: PeriodListView(
               s: s,
@@ -105,7 +105,7 @@ class _HolidaysState extends State<HolidaysPage> {
     return DefaultTabController(
       length: 2,
       child: Scaffold(
-    bottomNavigationBar: const BelloraHomeBannerAd(),
+    bottomNavigationBar: const BelloraHomeBannerAd(placement: 'holidays'),
         appBar: AppBar(
           title: Text(s.t('holidays')),
           bottom: TabBar(tabs: [Tab(text: s.t('holidays')), Tab(text: s.t('tempDays'))]),

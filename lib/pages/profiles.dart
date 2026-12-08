@@ -153,7 +153,7 @@ class _ProfilesState extends State<ProfilesPage> {
     final d = st.data;
     final s = S(d.languageCode);
     return Scaffold(
-    bottomNavigationBar: const BelloraHomeBannerAd(),
+    bottomNavigationBar: const BelloraHomeBannerAd(placement: 'profiles'),
       appBar: AppBar(title: Text(s.t('profiles'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Padding(padding: const EdgeInsets.all(8), child: Text(s.t('profilesHelp'), style: const TextStyle(fontSize: 13))),

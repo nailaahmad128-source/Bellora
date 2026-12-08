@@ -1,4 +1,5 @@
 import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart' show kReleaseMode;
 
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
@@ -7,7 +8,8 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 /// Release builds receive the production AdMob banner unit through
 /// --dart-define. Debug builds retain Google's official test unit.
 class BelloraHomeBannerAd extends StatefulWidget {
-  const BelloraHomeBannerAd({super.key});
+  final String placement;
+  const BelloraHomeBannerAd({super.key, this.placement = 'home'});
 
   @override
   State<BelloraHomeBannerAd> createState() => _BelloraHomeBannerAdState();
@@ -16,18 +18,29 @@ class BelloraHomeBannerAd extends StatefulWidget {
 class _BelloraHomeBannerAdState extends State<BelloraHomeBannerAd> {
   static const String _androidTestUnit = 'ca-app-pub-3940256099942544/9214589741';
   static const String _iosTestUnit = 'ca-app-pub-3940256099942544/2435281174';
-  static const String _configuredUnit = String.fromEnvironment(
-    'BELLORA_BANNER_AD_UNIT_ID',
-    defaultValue: '',
-  );
+  static const String _homeUnit = 'ca-app-pub-5092722454826299/5903111986';
+
+  static const Map<String, String> _productionUnits = {
+    'home': _homeUnit,
+    'timetable': 'ca-app-pub-5092722454826299/2692167276',
+    'settings': 'ca-app-pub-5092722454826299/6354538124',
+    'profiles': 'ca-app-pub-5092722454826299/9291692651',
+    'holidays': 'ca-app-pub-5092722454826299/7561350574',
+    'health': 'ca-app-pub-5092722454826299/6665529312',
+    'score': 'ca-app-pub-5092722454826299/1870040199',
+    'backup': 'ca-app-pub-5092722454826299/5426141825',
+    'sounds': 'ca-app-pub-5092722454826299/2799978484',
+  };
 
   BannerAd? _banner;
   bool _loaded = false;
   bool _failed = false;
 
   String get _unitId {
-    if (_configuredUnit.trim().isNotEmpty) return _configuredUnit.trim();
-    return Platform.isIOS ? _iosTestUnit : _androidTestUnit;
+    if (!kReleaseMode) {
+      return Platform.isIOS ? _iosTestUnit : _androidTestUnit;
+    }
+    return _productionUnits[widget.placement] ?? _homeUnit;
   }
 
   @override

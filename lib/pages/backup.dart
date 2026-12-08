@@ -84,7 +84,7 @@ class _BackupState extends State<BackupPage> {
   Widget build(BuildContext context) {
     final s = _s;
     return Scaffold(
-    bottomNavigationBar: const BelloraHomeBannerAd(),
+    bottomNavigationBar: const BelloraHomeBannerAd(placement: 'backup'),
       appBar: AppBar(title: Text(s.t('backup'))),
       body: ListView(padding: const EdgeInsets.all(12), children: [
         Card(child: ListTile(leading: const Icon(Icons.save_alt), title: Text(s.t('exportFile')), onTap: _export)),
