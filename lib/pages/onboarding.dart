@@ -4,6 +4,7 @@ import '../models.dart';
 import '../state.dart';
 import 'period_editor.dart';
 import 'home.dart';
+import 'settings.dart';
 
 class OnboardingPage extends StatefulWidget {
   final AppState st;
@@ -123,6 +124,18 @@ class _OnboardingState extends State<OnboardingPage> {
       appBar: AppBar(
         title: Text(s.t('setup')),
         actions: [
+          IconButton(
+            tooltip: s.t('settings'),
+            icon: const Icon(Icons.settings_rounded),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => SettingsPage(widget.st),
+                ),
+              );
+            },
+          ),
           TextButton(
             onPressed: () async {
               final selected = await showModalBottomSheet<String>(
