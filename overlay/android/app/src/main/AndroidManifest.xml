@@ -36,7 +36,7 @@
         <!-- Google's official sample AdMob App ID. Replace with your own App ID before production. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-5092722454826299~4368211024"/>
         <meta-data android:name="flutterEmbedding" android:value="2"/>
 
         <receiver android:name=".BelloraWidgetProvider" android:exported="true">

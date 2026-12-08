@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 /// A quiet, anchored adaptive banner shown only on the Home dashboard.
-/// The default unit is Google's official test unit. Replace it with the
-/// production AdMob banner unit using --dart-define=BELLORA_BANNER_AD_UNIT_ID=...
+/// Release builds receive the production AdMob banner unit through
+/// --dart-define. Debug builds retain Google's official test unit.
 class BelloraHomeBannerAd extends StatefulWidget {
   const BelloraHomeBannerAd({super.key});
 

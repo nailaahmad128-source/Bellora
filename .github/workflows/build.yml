@@ -88,11 +88,11 @@ jobs:
 
       - name: Build signed release APK
         if: steps.signing.outputs.release_ready == 'true'
-        run: flutter build apk --release
+        run: flutter build apk --release --dart-define=BELLORA_BANNER_AD_UNIT_ID=ca-app-pub-5092722454826299/5903111986
 
       - name: Build signed release AAB
         if: steps.signing.outputs.release_ready == 'true'
-        run: flutter build appbundle --release
+        run: flutter build appbundle --release --dart-define=BELLORA_BANNER_AD_UNIT_ID=ca-app-pub-5092722454826299/5903111986
 
       - name: Verify signed release AAB
         if: steps.signing.outputs.release_ready == 'true'
